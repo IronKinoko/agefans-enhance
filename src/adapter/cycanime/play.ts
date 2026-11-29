@@ -25,10 +25,75 @@ const DEFAULT_ACCOUNT = {
   password: 'U5PXEp.vc.LTj3',
 }
 
+const USER_AUTH_KEY = 'cycweb:auth:v2'
+const USERSCRIPTS_AUTH_KEY = 'agefans-enhance:auth:v2'
+const AUTH_KEYS = [USER_AUTH_KEY, USERSCRIPTS_AUTH_KEY]
+
+// 令牌是否过期由服务端判定，脚本不再依赖 expiresAt 缓存字段
+type Auth = {
+  token: string
+}
+
+class ApiError extends Error {}
+
+function getErrorMessage(error: unknown, fallback: string) {
+  if (error instanceof ApiError && error.message) return error.message
+  return fallback
+}
+
 function decodeJWT(token: string) {
   const payload = token.split('.')[1]
   const decoded = atob(payload)
   return JSON.parse(decoded)
+}
+
+type ApiEnvelope<T> = { code: number; msg: string; data: T | null }
+
+function isSuccessStatus(status: number) {
+  return status >= 200 && status < 300
+}
+
+async function fetchJSON<T>(
+  url: string,
+  init?: RequestInit
+): Promise<{ status: number; body: T | null }> {
+  const headers = { ...API.commonHeaders, ...init?.headers }
+  const res = await fetch(url, { ...init, headers })
+  return { status: res.status, body: await res.json().catch(() => null) }
+}
+
+let loginPromise: Promise<string> | undefined
+
+/**
+ * 服务端判定令牌失效时会返回 2xx 以外的状态，
+ * 此时丢弃所有登录缓存（含个人账号），重新登录后重试一次，避免死循环。
+ */
+async function request<T>(
+  url: string,
+  { auth = false, ...init }: RequestInit & { auth?: boolean } = {}
+): Promise<T> {
+  if (auth) await API.ensureLogin()
+
+  const send = () => fetchJSON<ApiEnvelope<T>>(url, init)
+  let res = await send()
+
+  if (!isSuccessStatus(res.status)) {
+    if (!auth) throw new ApiError(`请求失败：HTTP ${res.status}`)
+    API.clearAuth()
+    await API.ensureLogin()
+    res = await send()
+  }
+
+  if (!isSuccessStatus(res.status)) {
+    throw new ApiError(`请求失败：${res.body?.msg || `HTTP ${res.status}`}`)
+  }
+  if (res.body?.code !== 0) {
+    throw new ApiError(res.body?.msg || '接口返回异常')
+  }
+  if (res.body.data == null) {
+    throw new ApiError('接口未返回数据')
+  }
+  return res.body.data
 }
 
 function observeDomMutations(onChange: () => void) {
@@ -349,104 +414,118 @@ const API = {
     'x-app-version': 'cycweb',
     'x-time-zone': 'Asia/Hong_Kong',
   },
-  ensureLogin: async () => {
-    type Auth = {
-      token: string
-      expiresAt: string
+  setToken(token: string | undefined) {
+    if (token) {
+      API.commonHeaders.authorization = token
+    } else {
+      delete API.commonHeaders.authorization
     }
-
-    const checkAuth = (auth: Auth | undefined): auth is Auth => {
-      if (!auth) return false
-      if (!auth.expiresAt) return false
-      if (new Date(auth.expiresAt) <= new Date()) return false
-      return true
-    }
-
-    const userAuth = local.getItem<Auth>('cycweb:auth:v2')
-    if (checkAuth(userAuth)) {
+  },
+  clearAuth() {
+    API.setToken(undefined)
+    AUTH_KEYS.forEach((key) => local.removeItem(key))
+    // 网站自身也缓存了登录状态，需通知其重新同步，避免继续使用已失效的令牌
+    window.dispatchEvent(new Event('cycweb:auth-session'))
+  },
+  // 依次使用个人账号令牌、脚本自动登录令牌，都没有时自动登录脚本默认账号
+  getAuthToken: (): string | undefined => {
+    const userAuth = local.getItem<Auth>(USER_AUTH_KEY)
+    if (userAuth?.token) {
       try {
         // 如果当前登录的账号是 ironuserscripts，则清除本地存储的登录信息，避免影响用户正常使用
         const payload = decodeJWT(userAuth.token)
-        if (payload.username === DEFAULT_ACCOUNT.username) {
-          delete API.commonHeaders.authorization
-          local.removeItem('cycweb:auth:v2')
-        } else {
-          API.commonHeaders.authorization = userAuth.token
-          // 直接返回，使用用户的登录信息
-          return
+        if (payload.username !== DEFAULT_ACCOUNT.username) {
+          return userAuth.token
         }
+        local.removeItem(USER_AUTH_KEY)
       } catch (error) {}
     }
 
-    const userscriptsAuth = local.getItem<Auth>('agefans-enhance:auth:v2')
-    if (checkAuth(userscriptsAuth)) {
-      API.commonHeaders.authorization = userscriptsAuth.token
-      return
-    }
+    const userscriptsAuth = local.getItem<Auth>(USERSCRIPTS_AUTH_KEY)
+    return userscriptsAuth?.token
+  },
+  login: () => {
+    // 登录请求不应携带已失效的令牌
+    API.setToken(undefined)
 
-    type LoginResponse = {
-      code: number
-      msg: string
-      data: {
-        token: string
-        expires_at: string
-        user: {
-          id: number
-          username: string
-          nickname: string
-          email: string
-          avatar_url: string
-        }
+    // 多个请求同时失效时只发起一次登录
+    loginPromise ||= (async () => {
+      type LoginResponse = {
+        code: number
+        msg: string
+        data: {
+          token: string
+          expires_at: string
+          user: {
+            id: number
+            username: string
+            nickname: string
+            email: string
+            avatar_url: string
+          }
+        } | null
       }
-    }
 
-    const res: LoginResponse = await fetch(`/api/auth/login`, {
-      method: 'POST',
-      body: JSON.stringify(DEFAULT_ACCOUNT),
-      headers: { ...API.commonHeaders, 'content-type': 'application/json' },
-    }).then((res) => res.json())
+      const res = await fetchJSON<LoginResponse>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(DEFAULT_ACCOUNT),
+        headers: { 'content-type': 'application/json' },
+      })
 
-    if (res.code !== 0) {
-      alert(
-        `[agefans-enhance] 脚本自动登录失败，请联系开发者解决。错误信息：${res.msg}`
-      )
+      if (!isSuccessStatus(res.status)) {
+        throw new ApiError(
+          `脚本自动登录失败，请联系开发者解决：${
+            res.body?.msg || `HTTP ${res.status}`
+          }`
+        )
+      }
+
+      const token = res.body?.data?.token
+      if (res.body?.code !== 0 || !token) {
+        throw new ApiError(
+          `脚本自动登录失败，请联系开发者解决：${res.body?.msg || '未知错误'}`
+        )
+      }
+
+      // 将登录信息保存到本地存储中，供后续请求使用，并且不修改用户的登录状态
+      local.setItem(USERSCRIPTS_AUTH_KEY, { token } satisfies Auth)
+
+      return token
+    })().finally(() => {
+      loginPromise = undefined
+    })
+
+    return loginPromise
+  },
+  ensureLogin: async () => {
+    const cachedToken = API.getAuthToken()
+    if (cachedToken) {
+      API.setToken(cachedToken)
       return
     }
 
-    // 将登录信息保存到本地存储中，供后续请求使用，并且不修改用户的登录状态
-    local.setItem('agefans-enhance:auth:v2', {
-      expiresAt: res.data.expires_at,
-      token: res.data.token,
-    } satisfies Auth)
-
-    API.commonHeaders.authorization = res.data.token
+    API.setToken(await API.login())
   },
   getSctions: async (animeId: number) => {
     type Section = {
       id: number
       title: string
     }
-    type SectionResponse = {
-      code: number
-      data: {
-        list: Section[]
-        pager: { page: number; page_size: number; total: number }
-      }
-      msg: string
+    type SectionData = {
+      list: Section[]
+      pager: { page: number; page_size: number; total: number }
     }
 
     const pageSize = 100
     const getSectionByPage = async (page: number) => {
-      const res: SectionResponse = await fetch(
+      return request<SectionData>(
         `/api/videos/${animeId}/sections?player_code=cychub&page=${
           page + 1
-        }&page_size=${pageSize}`,
-        { headers: API.commonHeaders }
-      ).then((res) => res.json())
-      return res.data
+        }&page_size=${pageSize}`
+      )
     }
 
-    const sections: { id: number; title: string }[] = []
+    const sections: Section[] = []
     const firstPageData = await getSectionByPage(0)
 
     const pageCount = Math.ceil(
@@ -468,40 +547,27 @@ const API = {
     return sections
   },
   getVideoInfo: async (animeId: number) => {
-    type VideoInfoResponse = {
-      code: number
-      msg: string
-      data: {
-        title: string
-        cover_url: string
-        remarks: string
-        publish_date: string
-      } | null
+    type VideoInfo = {
+      title: string
+      cover_url: string
+      remarks: string
+      publish_date: string
     }
 
-    const res: VideoInfoResponse = await fetch(`/api/videos/${animeId}`, {
-      headers: API.commonHeaders,
-    }).then((res) => res.json())
-
-    if (res.code !== 0 || !res.data) {
-      throw new Error(`Failed to fetch anime info: ${res.msg}`)
-    }
-    return res.data
+    return request<VideoInfo>(`/api/videos/${animeId}`)
   },
 
   getEpisodePlayUrl: async (episodeId: number) => {
-    await API.ensureLogin()
+    type PlayUrl = { url: string; name: string }
 
-    type PlayUrlResponse = {
-      code: number
-      data: { url: string; name: string }
-      msg: string
-    }
-    const res: PlayUrlResponse = await fetch(
+    const data = await request<PlayUrl>(
       `/api/v2/sections/${episodeId}/play-url`,
-      { headers: API.commonHeaders }
-    ).then((res) => res.json())
-    return res.data
+      { auth: true }
+    )
+    if (!data.url) {
+      throw new ApiError('获取播放地址失败')
+    }
+    return data
   },
 }
 
@@ -553,43 +619,57 @@ async function initPlayer(
 }
 
 async function parser(isDisposed: () => boolean) {
-  try {
-    const startPlay = async (diff: number) => {
-      if (isDisposed()) return
+  let sections: { id: number; title: string }[] = []
 
-      const { episodeIndex } = parsePageId()
+  const startPlay = async (diff: number) => {
+    if (isDisposed()) return
 
-      const nextIdx = episodeIndex + diff
-      if (nextIdx >= 0 && nextIdx < sections.length) {
-        const episode = sections[nextIdx]
+    const { episodeIndex } = parsePageId()
 
-        if (diff !== 0) {
-          // 如果是切换集数，直接点击对应的集数按钮，后续由路由变化产生改变
-          const target = $<HTMLElement>(`[title="${episode.title}"]`)[0]
-          if (target) target.click()
-          return
-        }
+    const nextIdx = episodeIndex + diff
+    if (nextIdx < 0 || nextIdx >= sections.length) return
 
-        const episodeId = episode.id
-        const playUrlData = await API.getEpisodePlayUrl(episodeId)
-        if (isDisposed()) return
-        if (!player) return
-        player.src = playUrlData.url
-      }
+    const episode = sections[nextIdx]
+
+    if (diff !== 0) {
+      // 如果是切换集数，直接点击对应的集数按钮，后续由路由变化产生改变
+      const target = $<HTMLElement>(`[title="${episode.title}"]`)[0]
+      if (target) target.click()
+      return
     }
 
-    const nextPlayer = await initPlayer(isDisposed, startPlay)
+    try {
+      const playUrlData = await API.getEpisodePlayUrl(episode.id)
+      if (isDisposed()) return
+      if (!player) return
+      player.src = playUrlData.url
+    } catch (error) {
+      if (isDisposed()) return
+      player?.message.info(
+        getErrorMessage(error, '获取播放地址失败，请刷新页面重新尝试'),
+        4000
+      )
+    }
+  }
+
+  try {
+    const nextPlayer = await initPlayer(isDisposed, (diff) => {
+      startPlay(diff)
+    })
     if (isDisposed()) return
     player = nextPlayer
     if (!player) return
 
     const { animeId } = parsePageId()
-    const sections = await API.getSctions(animeId)
+    sections = await API.getSctions(animeId)
     if (isDisposed()) return
 
-    startPlay(0)
+    await startPlay(0)
   } catch (error) {
     if (isDisposed()) return
-    player?.message.info('页面初始化失败了，请刷新页面重新尝试')
+    player?.message.info(
+      getErrorMessage(error, '页面初始化失败了，请刷新页面重新尝试'),
+      4000
+    )
   }
 }
