@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.3
+// @version      1.62.4
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3555,7 +3555,7 @@
 	injectStyle(".k-alert {\n  margin-bottom: 16px;\n  box-sizing: border-box;\n  color: black;\n  font-size: 14px;\n  font-variant: tabular-nums;\n  line-height: 1.5715;\n  list-style: none;\n  font-feature-settings: \"tnum\";\n  position: relative;\n  display: flex;\n  align-items: center;\n  padding: 10px 15px;\n  word-wrap: break-word;\n  border-radius: var(--k-radius-sm);\n}\n.k-alert-icon {\n  margin-right: 8px;\n  display: block;\n  color: var(--k-player-primary-color);\n}\n.k-alert-content {\n  flex: 1;\n  min-width: 0;\n}\n.k-alert-info {\n  background-color: var(--k-player-primary-color-highlight);\n  border: 1px solid var(--k-player-primary-color);\n}");
 	//#endregion
 	//#region src/utils/alert.ts
-	function alert$1(html) {
+	function alert(html) {
 		return `<div class="k-alert k-alert-info">
   <svg class="k-alert-icon" viewBox="64 64 896 896" focusable="false" data-icon="info-circle" width="1em" height="1em" fill="currentColor" aria-hidden="true">
     <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm32 664c0 4.4-3.6 8-8 8h-48c-4.4 0-8-3.6-8-8V456c0-4.4 3.6-8 8-8h48c4.4 0 8 3.6 8 8v272zm-32-344a48.01 48.01 0 010-96 48.01 48.01 0 010 96z"></path>
@@ -3625,7 +3625,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.3</td></tr>
+      <tr><td>脚本版本</td><td>1.62.4</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3667,7 +3667,7 @@
 				content: () => {
 					const $root = $(`
           <div class="shortcuts">
-            ${alert$1("自定义按键立即生效，请使用英文输入法")}
+            ${alert("自定义按键立即生效，请使用英文输入法")}
 
             <table class="k-table">
               <thead>
@@ -3722,7 +3722,7 @@
 				className: "feature-wrapper",
 				content: () => `
       <div>
-        ${alert$1("实验性功能可能存在问题，仅供尝试")}
+        ${alert("实验性功能可能存在问题，仅供尝试")}
 
         <ul class="features">
           <li class="feature">
@@ -3751,7 +3751,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.3
+脚本版本: 1.62.4
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -4955,7 +4955,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	_defineProperty(KPlayer, "plguinList", []);
 	//#endregion
 	//#region src/utils/request.ts
-	function request(opts) {
+	function request$1(opts) {
 		let { url, method, params } = opts;
 		if (params) {
 			let u = new URL(url);
@@ -5052,7 +5052,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	//#region src/player/plugins/danmaku/apis.ts
 	const headers = JSON.parse(atob("eyJYLUFwcElkIjoiaHZmNnB6dnhjbSIsIlgtQXBwU2VjcmV0IjoiSVpoY1VJYWtveEZhSzl4QkJESjlCczFPVTJzNGtLNXQifQ=="));
 	const baseURL = "https://api.dandanplay.net";
-	const client = (opts) => request(_objectSpread2(_objectSpread2({}, opts), {}, {
+	const client = (opts) => request$1(_objectSpread2(_objectSpread2({}, opts), {}, {
 		headers,
 		url: baseURL + opts.url
 	}));
@@ -7621,7 +7621,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		"subList": "<div id=\"subList\">\r\n  {{# if (list.length === 0) { }}\r\n  <div class=\"k-schedule-empty-state\">\r\n    <svg \n      class=\"k-schedule-empty-icon\"\r\n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\r\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\r\n      <path d=\"M19 3v4M17 5h4\" ></path>\r\n    </svg>\r\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\r\n  </div>\r\n  {{# } else { }}\r\n  <div \n    class=\"grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6 lg:gap-5\"\r\n  >\r\n    {{# list.forEach((item) => { }}\r\n    <div \n      class=\"group k-subscription-card block min-w-0 rounded-lg transition-transform duration-200 hover:-translate-y-0.5\"\r\n    >\r\n      <a href=\"{{item.current.url}}\">\r\n        <span \n          class=\"relative block overflow-hidden bg-muted aspect-[3/4] isolate rounded-lg [backface-visibility:hidden] [clip-path:inset(0_round_0.5rem)] [contain:paint] [transform:translateZ(0)]\"\r\n        >\r\n          <img \n            alt=\"{{item.title}}\"\r\n            loading=\"lazy\"\r\n            decoding=\"async\"\r\n            class=\"block h-full w-full object-cover transform-gpu transition-transform duration-300 [backface-visibility:hidden] group-hover:scale-[1.04]\"\r\n            src=\"{{item.thumbnail}}\"\r\n          >\r\n          <span \n            class=\"absolute bottom-2 right-2 inline-flex h-[22px] max-w-[calc(100%-16px)] items-center rounded-md bg-black/60 px-2 text-xs font-semibold text-white backdrop-blur truncate max-sm:bottom-1.5 max-sm:right-1.5 max-sm:h-[18px] max-sm:px-1.5 max-sm:text-[10px]\"\r\n            >{{item.status || item.last.title}}</span>\r\n        </span>\r\n      </a>\r\n      <div class=\"mt-2.5 space-y-1 max-sm:mt-1.5\">\r\n        <a \n          href=\"{{item.current.url}}\"\r\n          class=\"line-clamp-2 text-sm font-medium leading-[1.4] text-card-foreground transition-colors group-hover:text-primary max-sm:text-xs\"\r\n        >\r\n          {{item.title}}\r\n        </a>\r\n        <div \n          class=\"k-watch-row flex min-w-0 items-center gap-1 text-xs text-muted-foreground\"\r\n        >\r\n          <span class=\"k-watch-progress min-w-0 flex-1 truncate\">\r\n            观看至\r\n            <a href=\"{{item.current.url}}\" class=\"hover:text-foreground\">\r\n              {{item.current.title}}\r\n            </a>\r\n            /\r\n            <a href=\"{{item.last.url}}\" class=\"hover:text-foreground\">\r\n              {{item.last.title}}\r\n            </a>\r\n          </span>\r\n          <button \n            type=\"button\"\r\n            class=\"k-unsubscribe-btn\"\r\n            data-subscription-id=\"{{item.id}}\"\r\n            title=\"取消订阅\"\r\n            aria-label=\"取消订阅 {{item.title}}\"\r\n          >\r\n            <svg \n              aria-hidden=\"true\"\r\n              class=\"h-4 w-4\"\r\n              viewBox=\"0 0 24 24\"\r\n              fill=\"none\"\r\n              stroke=\"currentColor\"\r\n              stroke-width=\"2\"\r\n              stroke-linecap=\"round\"\r\n              stroke-linejoin=\"round\"\r\n            >\r\n              <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\r\n              <path d=\"M9 21h4\" ></path>\r\n              <path d=\"m16 14 5 5m0-5-5 5\" ></path>\r\n            </svg>\r\n          </button>\r\n        </div>\r\n      </div>\r\n    </div>\r\n    {{# }) }}\r\n  </div>\r\n  {{# } }}\r\n</div>"
 	};
 	//#endregion
-	//#region src/adapter/cycanime/play.ts
+	//#region \0@oxc-project+runtime@0.139.0/helpers/esm/objectWithoutPropertiesLoose.js
 	var import_dayjs_min = /* @__PURE__ */ __toESM((/* @__PURE__ */ __commonJSMin(((exports, module) => {
 		(function(t, e) {
 			"object" == typeof exports && "undefined" != typeof module ? module.exports = e() : "function" == typeof define && define.amd ? define(e) : (t = "undefined" != typeof globalThis ? globalThis : t || self).dayjs = e();
@@ -7918,6 +7918,29 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			}, O.en = D[g], O.Ls = D, O.p = {}, O;
 		}));
 	})))(), 1);
+	function _objectWithoutPropertiesLoose(r, e) {
+		if (null == r) return {};
+		var t = {};
+		for (var n in r) if ({}.hasOwnProperty.call(r, n)) {
+			if (e.includes(n)) continue;
+			t[n] = r[n];
+		}
+		return t;
+	}
+	//#endregion
+	//#region \0@oxc-project+runtime@0.139.0/helpers/esm/objectWithoutProperties.js
+	function _objectWithoutProperties(e, t) {
+		if (null == e) return {};
+		var o, r, i = _objectWithoutPropertiesLoose(e, t);
+		if (Object.getOwnPropertySymbols) {
+			var s = Object.getOwnPropertySymbols(e);
+			for (r = 0; r < s.length; r++) o = s[r], t.includes(o) || {}.propertyIsEnumerable.call(e, o) && (i[o] = e[o]);
+		}
+		return i;
+	}
+	//#endregion
+	//#region src/adapter/cycanime/play.ts
+	const _excluded = ["auth"];
 	const PLAYER_SELECTOR = "#k-player-wrapper";
 	const PLAY_PATH_RE$1 = /\/anime\/\d+\/play\/\d+/;
 	let currentParserSession = 0;
@@ -7931,10 +7954,57 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		username: "ironuserscripts",
 		password: "U5PXEp.vc.LTj3"
 	};
+	const USER_AUTH_KEY = "cycweb:auth:v2";
+	const USERSCRIPTS_AUTH_KEY = "agefans-enhance:auth:v2";
+	const AUTH_KEYS = [USER_AUTH_KEY, USERSCRIPTS_AUTH_KEY];
+	var ApiError = class extends Error {};
+	function getErrorMessage(error, fallback) {
+		if (error instanceof ApiError && error.message) return error.message;
+		return fallback;
+	}
 	function decodeJWT(token) {
 		const payload = token.split(".")[1];
 		const decoded = atob(payload);
 		return JSON.parse(decoded);
+	}
+	function isSuccessStatus(status) {
+		return status >= 200 && status < 300;
+	}
+	async function fetchJSON(url, init) {
+		const headers = _objectSpread2(_objectSpread2({}, API.commonHeaders), init === null || init === void 0 ? void 0 : init.headers);
+		const res = await fetch(url, _objectSpread2(_objectSpread2({}, init), {}, { headers }));
+		return {
+			status: res.status,
+			body: await res.json().catch(() => null)
+		};
+	}
+	let loginPromise;
+	/**
+	* 服务端判定令牌失效时会返回 2xx 以外的状态，
+	* 此时丢弃所有登录缓存（含个人账号），重新登录后重试一次，避免死循环。
+	*/
+	async function request(url, _ref = {}) {
+		var _res$body2;
+		let { auth = false } = _ref, init = _objectWithoutProperties(_ref, _excluded);
+		if (auth) await API.ensureLogin();
+		const send = () => fetchJSON(url, init);
+		let res = await send();
+		if (!isSuccessStatus(res.status)) {
+			if (!auth) throw new ApiError(`请求失败：HTTP ${res.status}`);
+			API.clearAuth();
+			await API.ensureLogin();
+			res = await send();
+		}
+		if (!isSuccessStatus(res.status)) {
+			var _res$body;
+			throw new ApiError(`请求失败：${((_res$body = res.body) === null || _res$body === void 0 ? void 0 : _res$body.msg) || `HTTP ${res.status}`}`);
+		}
+		if (((_res$body2 = res.body) === null || _res$body2 === void 0 ? void 0 : _res$body2.code) !== 0) {
+			var _res$body3;
+			throw new ApiError(((_res$body3 = res.body) === null || _res$body3 === void 0 ? void 0 : _res$body3.msg) || "接口返回异常");
+		}
+		if (res.body.data == null) throw new ApiError("接口未返回数据");
+		return res.body.data;
 	}
 	function observeDomMutations(onChange) {
 		const observer = new MutationObserver(() => {
@@ -8164,47 +8234,61 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			"x-app-version": "cycweb",
 			"x-time-zone": "Asia/Hong_Kong"
 		},
-		ensureLogin: async () => {
-			const checkAuth = (auth) => {
-				if (!auth) return false;
-				if (!auth.expiresAt) return false;
-				if (new Date(auth.expiresAt) <= /* @__PURE__ */ new Date()) return false;
-				return true;
-			};
-			const userAuth = local.getItem("cycweb:auth:v2");
-			if (checkAuth(userAuth)) try {
-				if (decodeJWT(userAuth.token).username === DEFAULT_ACCOUNT.username) {
-					delete API.commonHeaders.authorization;
-					local.removeItem("cycweb:auth:v2");
-				} else {
-					API.commonHeaders.authorization = userAuth.token;
-					return;
-				}
+		setToken(token) {
+			if (token) API.commonHeaders.authorization = token;
+			else delete API.commonHeaders.authorization;
+		},
+		clearAuth() {
+			API.setToken(void 0);
+			AUTH_KEYS.forEach((key) => local.removeItem(key));
+			window.dispatchEvent(new Event("cycweb:auth-session"));
+		},
+		getAuthToken: () => {
+			const userAuth = local.getItem(USER_AUTH_KEY);
+			if (userAuth === null || userAuth === void 0 ? void 0 : userAuth.token) try {
+				if (decodeJWT(userAuth.token).username !== DEFAULT_ACCOUNT.username) return userAuth.token;
+				local.removeItem(USER_AUTH_KEY);
 			} catch (error) {}
-			const userscriptsAuth = local.getItem("agefans-enhance:auth:v2");
-			if (checkAuth(userscriptsAuth)) {
-				API.commonHeaders.authorization = userscriptsAuth.token;
+			const userscriptsAuth = local.getItem(USERSCRIPTS_AUTH_KEY);
+			return userscriptsAuth === null || userscriptsAuth === void 0 ? void 0 : userscriptsAuth.token;
+		},
+		login: () => {
+			API.setToken(void 0);
+			loginPromise || (loginPromise = (async () => {
+				var _res$body5, _res$body6;
+				const res = await fetchJSON("/api/auth/login", {
+					method: "POST",
+					body: JSON.stringify(DEFAULT_ACCOUNT),
+					headers: { "content-type": "application/json" }
+				});
+				if (!isSuccessStatus(res.status)) {
+					var _res$body4;
+					throw new ApiError(`脚本自动登录失败，请联系开发者解决：${((_res$body4 = res.body) === null || _res$body4 === void 0 ? void 0 : _res$body4.msg) || `HTTP ${res.status}`}`);
+				}
+				const token = (_res$body5 = res.body) === null || _res$body5 === void 0 || (_res$body5 = _res$body5.data) === null || _res$body5 === void 0 ? void 0 : _res$body5.token;
+				if (((_res$body6 = res.body) === null || _res$body6 === void 0 ? void 0 : _res$body6.code) !== 0 || !token) {
+					var _res$body7;
+					throw new ApiError(`脚本自动登录失败，请联系开发者解决：${((_res$body7 = res.body) === null || _res$body7 === void 0 ? void 0 : _res$body7.msg) || "未知错误"}`);
+				}
+				local.setItem(USERSCRIPTS_AUTH_KEY, { token });
+				return token;
+			})().finally(() => {
+				loginPromise = void 0;
+			}));
+			return loginPromise;
+		},
+		ensureLogin: async () => {
+			const cachedToken = API.getAuthToken();
+			if (cachedToken) {
+				API.setToken(cachedToken);
 				return;
 			}
-			const res = await fetch(`/api/auth/login`, {
-				method: "POST",
-				body: JSON.stringify(DEFAULT_ACCOUNT),
-				headers: _objectSpread2(_objectSpread2({}, API.commonHeaders), {}, { "content-type": "application/json" })
-			}).then((res) => res.json());
-			if (res.code !== 0) {
-				alert(`[agefans-enhance] 脚本自动登录失败，请联系开发者解决。错误信息：${res.msg}`);
-				return;
-			}
-			local.setItem("agefans-enhance:auth:v2", {
-				expiresAt: res.data.expires_at,
-				token: res.data.token
-			});
-			API.commonHeaders.authorization = res.data.token;
+			API.setToken(await API.login());
 		},
 		getSctions: async (animeId) => {
 			const pageSize = 100;
 			const getSectionByPage = async (page) => {
-				return (await fetch(`/api/videos/${animeId}/sections?player_code=cychub&page=${page + 1}&page_size=${pageSize}`, { headers: API.commonHeaders }).then((res) => res.json())).data;
+				return request(`/api/videos/${animeId}/sections?player_code=cychub&page=${page + 1}&page_size=${pageSize}`);
 			};
 			const sections = [];
 			const firstPageData = await getSectionByPage(0);
@@ -8220,13 +8304,12 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			return sections;
 		},
 		getVideoInfo: async (animeId) => {
-			const res = await fetch(`/api/videos/${animeId}`, { headers: API.commonHeaders }).then((res) => res.json());
-			if (res.code !== 0 || !res.data) throw new Error(`Failed to fetch anime info: ${res.msg}`);
-			return res.data;
+			return request(`/api/videos/${animeId}`);
 		},
 		getEpisodePlayUrl: async (episodeId) => {
-			await API.ensureLogin();
-			return (await fetch(`/api/v2/sections/${episodeId}/play-url`, { headers: API.commonHeaders }).then((res) => res.json())).data;
+			const data = await request(`/api/v2/sections/${episodeId}/play-url`, { auth: true });
+			if (!data.url) throw new ApiError("获取播放地址失败");
+			return data;
 		}
 	};
 	function parsePageId() {
@@ -8264,36 +8347,42 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		return player$1;
 	}
 	async function parser(isDisposed) {
-		try {
-			const startPlay = async (diff) => {
+		let sections = [];
+		const startPlay = async (diff) => {
+			if (isDisposed()) return;
+			const { episodeIndex } = parsePageId();
+			const nextIdx = episodeIndex + diff;
+			if (nextIdx < 0 || nextIdx >= sections.length) return;
+			const episode = sections[nextIdx];
+			if (diff !== 0) {
+				const target = $(`[title="${episode.title}"]`)[0];
+				if (target) target.click();
+				return;
+			}
+			try {
+				const playUrlData = await API.getEpisodePlayUrl(episode.id);
 				if (isDisposed()) return;
-				const { episodeIndex } = parsePageId();
-				const nextIdx = episodeIndex + diff;
-				if (nextIdx >= 0 && nextIdx < sections.length) {
-					const episode = sections[nextIdx];
-					if (diff !== 0) {
-						const target = $(`[title="${episode.title}"]`)[0];
-						if (target) target.click();
-						return;
-					}
-					const episodeId = episode.id;
-					const playUrlData = await API.getEpisodePlayUrl(episodeId);
-					if (isDisposed()) return;
-					if (!player$1) return;
-					player$1.src = playUrlData.url;
-				}
-			};
-			const nextPlayer = await initPlayer(isDisposed, startPlay);
+				if (!player$1) return;
+				player$1.src = playUrlData.url;
+			} catch (error) {
+				if (isDisposed()) return;
+				player$1 === null || player$1 === void 0 || player$1.message.info(getErrorMessage(error, "获取播放地址失败，请刷新页面重新尝试"), 4e3);
+			}
+		};
+		try {
+			const nextPlayer = await initPlayer(isDisposed, (diff) => {
+				startPlay(diff);
+			});
 			if (isDisposed()) return;
 			player$1 = nextPlayer;
 			if (!player$1) return;
 			const { animeId } = parsePageId();
-			const sections = await API.getSctions(animeId);
+			sections = await API.getSctions(animeId);
 			if (isDisposed()) return;
-			startPlay(0);
+			await startPlay(0);
 		} catch (error) {
 			if (isDisposed()) return;
-			player$1 === null || player$1 === void 0 || player$1.message.info("页面初始化失败了，请刷新页面重新尝试");
+			player$1 === null || player$1 === void 0 || player$1.message.info(getErrorMessage(error, "页面初始化失败了，请刷新页面重新尝试"), 4e3);
 		}
 	}
 	//#endregion
