@@ -37,7 +37,7 @@ Follow the current repository's conventions and the user's requested scope. Ask 
 
 ## 5. Write and publish Release notes
 
-Match the latest release's language, headings, and level of detail. Use relevant categories (for example, `## 新增`, `## 优化`, or `## 修复`) and concise bullets describing user-visible changes. Include a contributor thank-you only when requested, and link the actual contributor/comment rather than using a fixed example. When the repository uses compare links, finish with the previous-to-current comparison URL.
+Match the latest release's language, headings, and level of detail. Use relevant categories (for example, `## 新增`, `## 优化`, or `## 修复`) and concise bullets describing user-visible changes. Each bullet that comes from a merged pull request must end with its PR reference, for example `(#125)`, using the actual PR number rather than a fixed example. When the release contains contributions from others, include a contributor thank-you naming the actual GitHub login (for example, `感谢 @xovow 的贡献 🎉`) instead of a fixed example. When the repository uses compare links, finish with the previous-to-current comparison URL.
 
 For multi-line GitHub Release notes, use a PowerShell here-string piped to `gh`. Replace the variables and sample notes with the actual repository, versions, and changes; omit optional sections that do not apply:
 
