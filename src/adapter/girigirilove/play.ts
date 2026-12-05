@@ -10,6 +10,75 @@ const LEGACY_STORAGE_KEY = 'girigirilove_subscriptions'
 const STORAGE_KEY = 'girigirilove_subscriptions_v2'
 const MIGRATION_DONE_KEY = 'girigirilove_subscriptions_v1_migrated'
 const SUBSCRIPTION_VIEW_KEY = 'girigirilove-subscription-view'
+const girigiriDetailCache = new Map<
+  string,
+  Promise<GirigiriDetailApiInfo | undefined>
+>()
+
+let modernPlayPlayer: ReturnType<typeof createKPlayer> | undefined
+let modernPlayContainer: HTMLElement | undefined
+let modernPlaySource = ''
+let modernPlayAnimeId = ''
+let modernSourceRequestId = 0
+
+function getGirigiriDetail(id: string) {
+  let request = girigiriDetailCache.get(id)
+  if (!request) {
+    request = fetch(
+      `https://m3u8.girigirilove.com/api.php/Vod/get_detail?vod_id=${encodeURIComponent(
+        id
+      )}&user_id=`,
+      { cache: 'no-store', headers: { accept: 'application/json' } }
+    )
+      .then(async (response) => {
+        if (!response.ok) return
+        const result = (await response.json()) as {
+          code?: number
+          info?: GirigiriDetailApiInfo
+        }
+        return result.code === 1 ? result.info : undefined
+      })
+      .catch(() => undefined)
+    girigiriDetailCache.set(id, request)
+  }
+  return request
+}
+
+async function getGirigiriEpisodeSource(id: string) {
+  const params = new URLSearchParams(window.location.search)
+  const sourceIndex = Number(params.get('sourceIndex') ?? 0)
+  const episodeIndex = Number(params.get('episodeIndex') ?? 0)
+  if (
+    !Number.isInteger(sourceIndex) ||
+    sourceIndex < 0 ||
+    !Number.isInteger(episodeIndex) ||
+    episodeIndex < 0
+  ) {
+    return
+  }
+
+  const info = await getGirigiriDetail(id)
+  const item = info?.vod_play_url?.split('$$$')[sourceIndex]?.split('#')[
+    episodeIndex
+  ]
+  if (!item) return
+  const separator = item.indexOf('$')
+  if (separator < 0) return
+  return item.slice(separator + 1).trim() || undefined
+}
+
+function releaseModernPlayer() {
+  modernSourceRequestId++
+  modernPlayPlayer?.destroy()
+  modernPlayPlayer = undefined
+  modernPlayContainer?.classList.remove('k-girigirilove-player-mounted')
+  modernPlayContainer = undefined
+  modernPlaySource = ''
+  modernPlayAnimeId = ''
+  document.body.classList.remove('widescreen')
+  document.documentElement.style.overflow = ''
+  document.documentElement.style.scrollbarGutter = ''
+}
 
 function getModernAnimeId() {
   return window.location.pathname.match(
@@ -117,9 +186,6 @@ export function runInModernPlay() {
   if (!id) return
 
   const sm = SubscriptionManager.getInstance(STORAGE_KEY)
-  let player: ReturnType<typeof createKPlayer> | undefined
-  let playerContainer: HTMLElement | undefined
-  let playerSource = ''
 
   const syncCurrentEpisode = () => {
     if (window.location.pathname.match(/^\/play\/(\d+)\/?$/)?.[1] !== id) return
@@ -158,55 +224,101 @@ export function runInModernPlay() {
     target?.click()
   }
 
-  const mountPlayer = () => {
-    if (window.location.pathname.match(/^\/play\/(\d+)\/?$/)?.[1] !== id) return
+  const isSamePlayPage = () =>
+    window.location.pathname.match(/^\/play\/(\d+)\/?$/)?.[1] === id
+
+  const mountPlayerAsync = async () => {
+    if (!isSamePlayPage()) return
 
     const container = document.querySelector<HTMLElement>('.video-player')
-    const nativeVideo = container?.querySelector<HTMLVideoElement>('video')
-    const source =
-      nativeVideo?.querySelector<HTMLSourceElement>('source[src]')?.src ||
-      (nativeVideo?.src.startsWith('blob:') ? '' : nativeVideo?.src)
-    if (!container || !nativeVideo || !source) return
-
-    if (playerContainer !== container) {
-      player?.destroy()
-      player = undefined
-      playerSource = ''
-      playerContainer?.classList.remove('k-girigirilove-player-mounted')
-      playerContainer = container
+    if (!container) return
+    if (modernPlayAnimeId && modernPlayAnimeId !== id) releaseModernPlayer()
+    if (modernPlayPlayer && !modernPlayPlayer.$wrapper[0]?.isConnected) {
+      releaseModernPlayer()
     }
 
-    if (!player) {
+    const nativeVideo = container.querySelector<HTMLVideoElement>(
+      'video:not(#k-player):not([data-k-native-placeholder])'
+    )
+    let source =
+      nativeVideo?.querySelector<HTMLSourceElement>('source[src]')?.src ||
+      (nativeVideo?.src.startsWith('blob:') ? '' : nativeVideo?.src)
+    const requestId = ++modernSourceRequestId
+    if (!source) {
+      const requestedUrl = `${window.location.pathname}${window.location.search}`
+      source = await getGirigiriEpisodeSource(id)
+      if (
+        requestId !== modernSourceRequestId ||
+        `${window.location.pathname}${window.location.search}` !== requestedUrl
+      ) {
+        return
+      }
+    }
+    if (!source || !container.isConnected || !isSamePlayPage()) return
+
+    if (modernPlayContainer !== container) {
+      modernPlayPlayer?.destroy()
+      modernPlayPlayer = undefined
+      modernPlaySource = ''
+      modernPlayContainer?.classList.remove('k-girigirilove-player-mounted')
+      modernPlayContainer = container
+      modernPlayAnimeId = id
+    }
+
+    if (!modernPlayPlayer) {
       const playerRoot = document.createElement('div')
       container.append(playerRoot)
       container.classList.add('k-girigirilove-player-mounted')
 
-      player = createKPlayer(playerRoot)
-      player.on('prev', () => switchEpisode(-1))
-      player.on('next', () => switchEpisode(1))
-      player.on('canplay', syncCurrentEpisode)
-      player.on('enterwidescreen', () => {
+      modernPlayPlayer = createKPlayer(playerRoot)
+      modernPlayPlayer.on('prev', () => switchEpisode(-1))
+      modernPlayPlayer.on('next', () => switchEpisode(1))
+      modernPlayPlayer.on('canplay', syncCurrentEpisode)
+      modernPlayPlayer.on('enterwidescreen', () => {
         document.body.classList.add('widescreen')
         document.documentElement.style.overflow = 'hidden'
         document.documentElement.style.scrollbarGutter = 'auto'
       })
-      player.on('exitwidescreen', () => {
+      modernPlayPlayer.on('exitwidescreen', () => {
         document.body.classList.remove('widescreen')
         document.documentElement.style.overflow = ''
         document.documentElement.style.scrollbarGutter = ''
       })
 
       const poster = container.querySelector<HTMLImageElement>(':scope > img')
-      if (poster?.src) player.media.poster = poster.src
-      player.media.crossOrigin = nativeVideo.crossOrigin || 'anonymous'
+      if (poster?.src) modernPlayPlayer.media.poster = poster.src
+      modernPlayPlayer.media.crossOrigin =
+        nativeVideo?.crossOrigin || 'anonymous'
     }
 
-    nativeVideo.pause()
-    nativeVideo.muted = true
-    if (playerSource !== source) {
-      playerSource = source
-      player.src = source
+    if (modernPlaySource !== source) {
+      modernPlaySource = source
+      modernPlayPlayer.src = source
     }
+
+    if (nativeVideo) {
+      nativeVideo.pause()
+      nativeVideo.muted = true
+      nativeVideo.removeAttribute('src')
+      nativeVideo
+        .querySelectorAll<HTMLSourceElement>('source[src]')
+        .forEach((sourceElement) => sourceElement.removeAttribute('src'))
+      nativeVideo.load()
+      const placeholder = document.createElement('video')
+      placeholder.setAttribute('data-k-native-placeholder', '')
+      placeholder.setAttribute('aria-hidden', 'true')
+      placeholder.preload = 'none'
+      placeholder.muted = true
+      nativeVideo.replaceWith(placeholder)
+    }
+  }
+
+  let mountTask: Promise<void> | undefined
+  const mountPlayer = () => {
+    if (mountTask) return
+    mountTask = mountPlayerAsync().finally(() => {
+      mountTask = undefined
+    })
   }
 
   const observer = new MutationObserver(() => {
@@ -225,14 +337,11 @@ export function runInModernPlay() {
 
   return () => {
     observer.disconnect()
-    player?.destroy()
-    player = undefined
-    playerContainer?.classList.remove('k-girigirilove-player-mounted')
-    playerContainer = undefined
-    playerSource = ''
-    document.body.classList.remove('widescreen')
-    document.documentElement.style.overflow = ''
-    document.documentElement.style.scrollbarGutter = ''
+    if (isSamePlayPage()) {
+      modernSourceRequestId++
+      return
+    }
+    releaseModernPlayer()
   }
 }
 
@@ -405,23 +514,7 @@ async function getGirigiriAnimeInfo(id: string, sm: SubscriptionManager) {
     window.location.pathname
   )
   let detailDocument: ParentNode = document
-  const apiInfoPromise = fetch(
-    `https://m3u8.girigirilove.com/api.php/Vod/get_detail?vod_id=${encodeURIComponent(
-      id
-    )}&user_id=`,
-    { cache: 'no-store', headers: { accept: 'application/json' } }
-  )
-    .then(async (response) => {
-      if (!response.ok) return
-      const result = (await response.json()) as {
-        code?: number
-        info?: GirigiriDetailApiInfo
-      }
-      return result.code === 1 ? result.info : undefined
-    })
-    .catch(() => undefined)
-
-  const apiInfo = await apiInfoPromise
+  const apiInfo = await getGirigiriDetail(id)
   const hasApiEpisodes = Boolean(
     apiInfo && getApiEpisodes(apiInfo, id)?.episodes.length
   )

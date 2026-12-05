@@ -339,7 +339,7 @@ export const subscribe = defineSubscribe({
 })
 
 export function runInTop() {
-  const disposeList: Dispose[] = [hideOriginPlayer(), mountParser()]
+  const disposeList: Dispose[] = [takeOverOriginPlayer(), mountParser()]
   subscribe.renderSubscribeBtn()
 
   return () => {
@@ -393,19 +393,72 @@ function isPlayPage() {
   return PLAY_PATH_RE.test(window.location.pathname)
 }
 
-function hideOriginPlayer() {
-  const cleanly = async () => {
-    const video = document.querySelector<HTMLVideoElement>(
-      '.art-video-player video'
-    )
-    if (!video) return
+const ORIGIN_VIDEO_SELECTOR = '.art-video-player video'
+
+function takeOverOriginPlayer(): Dispose {
+  const discardedVideos = new WeakSet<HTMLVideoElement>()
+
+  const discard = (video: HTMLVideoElement) => {
+    if (!video.closest('.art-video-player') || discardedVideos.has(video)) {
+      return
+    }
+
+    discardedVideos.add(video)
     video.pause()
+    video.muted = true
     video.volume = 0
+    video.removeAttribute('src')
+    video.querySelectorAll('source').forEach((source) => source.remove())
+    try {
+      video.load()
+    } catch {}
+    video.remove()
   }
 
-  const id = setInterval(cleanly, 16)
+  const scan = (node: Node) => {
+    if (!(node instanceof Element)) return
+    if (
+      node instanceof HTMLVideoElement &&
+      node.matches(ORIGIN_VIDEO_SELECTOR)
+    ) {
+      discard(node)
+    }
+    node
+      .querySelectorAll<HTMLVideoElement>(ORIGIN_VIDEO_SELECTOR)
+      .forEach(discard)
+  }
 
-  return () => clearInterval(id)
+  const observer = new MutationObserver((records) => {
+    records.forEach((record) => {
+      if (record.type === 'attributes') {
+        if (record.target instanceof HTMLVideoElement) {
+          discard(record.target)
+        }
+        return
+      }
+      record.addedNodes.forEach(scan)
+    })
+  })
+
+  const onPlay = (event: Event) => {
+    if (event.target instanceof HTMLVideoElement) {
+      discard(event.target)
+    }
+  }
+
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['src'],
+  })
+  document.addEventListener('play', onPlay, true)
+  scan(document.documentElement)
+
+  return () => {
+    observer.disconnect()
+    document.removeEventListener('play', onPlay, true)
+  }
 }
 
 const API = {
