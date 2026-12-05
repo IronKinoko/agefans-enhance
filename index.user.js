@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.4
+// @version      1.62.5
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3625,7 +3625,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.4</td></tr>
+      <tr><td>脚本版本</td><td>1.62.5</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3751,7 +3751,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.4
+脚本版本: 1.62.5
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -8177,7 +8177,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		}
 	});
 	function runInTop() {
-		const disposeList = [hideOriginPlayer(), mountParser()];
+		const disposeList = [takeOverOriginPlayer(), mountParser()];
 		subscribe.renderSubscribeBtn();
 		return () => {
 			stopObserveSubscribeBtnMount === null || stopObserveSubscribeBtnMount === void 0 || stopObserveSubscribeBtnMount();
@@ -8218,15 +8218,51 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	function isPlayPage$1() {
 		return PLAY_PATH_RE$1.test(window.location.pathname);
 	}
-	function hideOriginPlayer() {
-		const cleanly = async () => {
-			const video = document.querySelector(".art-video-player video");
-			if (!video) return;
+	const ORIGIN_VIDEO_SELECTOR = ".art-video-player video";
+	function takeOverOriginPlayer() {
+		const discardedVideos = /* @__PURE__ */ new WeakSet();
+		const discard = (video) => {
+			if (!video.closest(".art-video-player") || discardedVideos.has(video)) return;
+			discardedVideos.add(video);
 			video.pause();
+			video.muted = true;
 			video.volume = 0;
+			video.removeAttribute("src");
+			video.querySelectorAll("source").forEach((source) => source.remove());
+			try {
+				video.load();
+			} catch (_unused) {}
+			video.remove();
 		};
-		const id = setInterval(cleanly, 16);
-		return () => clearInterval(id);
+		const scan = (node) => {
+			if (!(node instanceof Element)) return;
+			if (node instanceof HTMLVideoElement && node.matches(ORIGIN_VIDEO_SELECTOR)) discard(node);
+			node.querySelectorAll(ORIGIN_VIDEO_SELECTOR).forEach(discard);
+		};
+		const observer = new MutationObserver((records) => {
+			records.forEach((record) => {
+				if (record.type === "attributes") {
+					if (record.target instanceof HTMLVideoElement) discard(record.target);
+					return;
+				}
+				record.addedNodes.forEach(scan);
+			});
+		});
+		const onPlay = (event) => {
+			if (event.target instanceof HTMLVideoElement) discard(event.target);
+		};
+		observer.observe(document.documentElement, {
+			childList: true,
+			subtree: true,
+			attributes: true,
+			attributeFilter: ["src"]
+		});
+		document.addEventListener("play", onPlay, true);
+		scan(document.documentElement);
+		return () => {
+			observer.disconnect();
+			document.removeEventListener("play", onPlay, true);
+		};
 	}
 	const API = {
 		commonHeaders: {
@@ -8837,6 +8873,52 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	const STORAGE_KEY = "girigirilove_subscriptions_v2";
 	const MIGRATION_DONE_KEY = "girigirilove_subscriptions_v1_migrated";
 	const SUBSCRIPTION_VIEW_KEY = "girigirilove-subscription-view";
+	const girigiriDetailCache = /* @__PURE__ */ new Map();
+	let modernPlayPlayer;
+	let modernPlayContainer;
+	let modernPlaySource = "";
+	let modernPlayAnimeId = "";
+	let modernSourceRequestId = 0;
+	function getGirigiriDetail(id) {
+		let request = girigiriDetailCache.get(id);
+		if (!request) {
+			request = fetch(`https://m3u8.girigirilove.com/api.php/Vod/get_detail?vod_id=${encodeURIComponent(id)}&user_id=`, {
+				cache: "no-store",
+				headers: { accept: "application/json" }
+			}).then(async (response) => {
+				if (!response.ok) return;
+				const result = await response.json();
+				return result.code === 1 ? result.info : void 0;
+			}).catch(() => void 0);
+			girigiriDetailCache.set(id, request);
+		}
+		return request;
+	}
+	async function getGirigiriEpisodeSource(id) {
+		var _params$get, _params$get2, _info$vod_play_url;
+		const params = new URLSearchParams(window.location.search);
+		const sourceIndex = Number((_params$get = params.get("sourceIndex")) !== null && _params$get !== void 0 ? _params$get : 0);
+		const episodeIndex = Number((_params$get2 = params.get("episodeIndex")) !== null && _params$get2 !== void 0 ? _params$get2 : 0);
+		if (!Number.isInteger(sourceIndex) || sourceIndex < 0 || !Number.isInteger(episodeIndex) || episodeIndex < 0) return;
+		const info = await getGirigiriDetail(id);
+		const item = info === null || info === void 0 || (_info$vod_play_url = info.vod_play_url) === null || _info$vod_play_url === void 0 || (_info$vod_play_url = _info$vod_play_url.split("$$$")[sourceIndex]) === null || _info$vod_play_url === void 0 ? void 0 : _info$vod_play_url.split("#")[episodeIndex];
+		if (!item) return;
+		const separator = item.indexOf("$");
+		if (separator < 0) return;
+		return item.slice(separator + 1).trim() || void 0;
+	}
+	function releaseModernPlayer() {
+		modernSourceRequestId++;
+		modernPlayPlayer === null || modernPlayPlayer === void 0 || modernPlayPlayer.destroy();
+		modernPlayPlayer = void 0;
+		modernPlayContainer === null || modernPlayContainer === void 0 || modernPlayContainer.classList.remove("k-girigirilove-player-mounted");
+		modernPlayContainer = void 0;
+		modernPlaySource = "";
+		modernPlayAnimeId = "";
+		document.body.classList.remove("widescreen");
+		document.documentElement.style.overflow = "";
+		document.documentElement.style.scrollbarGutter = "";
+	}
 	function getModernAnimeId() {
 		var _window$location$path;
 		return (_window$location$path = window.location.pathname.match(/^\/(?:detail|play)\/(\d+)(?:\/|$)/)) === null || _window$location$path === void 0 ? void 0 : _window$location$path[1];
@@ -8909,9 +8991,6 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		const id = (_window$location$path2 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path2 === void 0 ? void 0 : _window$location$path2[1];
 		if (!id) return;
 		const sm = SubscriptionManager.getInstance(STORAGE_KEY);
-		let player;
-		let playerContainer;
-		let playerSource = "";
 		const syncCurrentEpisode = () => {
 			var _window$location$path3;
 			if (((_window$location$path3 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path3 === void 0 ? void 0 : _window$location$path3[1]) !== id) return;
@@ -8940,48 +9019,80 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			});
 			target === null || target === void 0 || target.click();
 		};
-		const mountPlayer = () => {
-			var _window$location$path4, _nativeVideo$querySel;
-			if (((_window$location$path4 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path4 === void 0 ? void 0 : _window$location$path4[1]) !== id) return;
+		const isSamePlayPage = () => {
+			var _window$location$path4;
+			return ((_window$location$path4 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path4 === void 0 ? void 0 : _window$location$path4[1]) === id;
+		};
+		const mountPlayerAsync = async () => {
+			var _modernPlayPlayer$$wr, _nativeVideo$querySel;
+			if (!isSamePlayPage()) return;
 			const container = document.querySelector(".video-player");
-			const nativeVideo = container === null || container === void 0 ? void 0 : container.querySelector("video");
-			const source = (nativeVideo === null || nativeVideo === void 0 || (_nativeVideo$querySel = nativeVideo.querySelector("source[src]")) === null || _nativeVideo$querySel === void 0 ? void 0 : _nativeVideo$querySel.src) || ((nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src.startsWith("blob:")) ? "" : nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src);
-			if (!container || !nativeVideo || !source) return;
-			if (playerContainer !== container) {
-				player === null || player === void 0 || player.destroy();
-				player = void 0;
-				playerSource = "";
-				playerContainer === null || playerContainer === void 0 || playerContainer.classList.remove("k-girigirilove-player-mounted");
-				playerContainer = container;
+			if (!container) return;
+			if (modernPlayAnimeId && modernPlayAnimeId !== id) releaseModernPlayer();
+			if (modernPlayPlayer && !((_modernPlayPlayer$$wr = modernPlayPlayer.$wrapper[0]) === null || _modernPlayPlayer$$wr === void 0 ? void 0 : _modernPlayPlayer$$wr.isConnected)) releaseModernPlayer();
+			const nativeVideo = container.querySelector("video:not(#k-player):not([data-k-native-placeholder])");
+			let source = (nativeVideo === null || nativeVideo === void 0 || (_nativeVideo$querySel = nativeVideo.querySelector("source[src]")) === null || _nativeVideo$querySel === void 0 ? void 0 : _nativeVideo$querySel.src) || ((nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src.startsWith("blob:")) ? "" : nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src);
+			const requestId = ++modernSourceRequestId;
+			if (!source) {
+				const requestedUrl = `${window.location.pathname}${window.location.search}`;
+				source = await getGirigiriEpisodeSource(id);
+				if (requestId !== modernSourceRequestId || `${window.location.pathname}${window.location.search}` !== requestedUrl) return;
 			}
-			if (!player) {
+			if (!source || !container.isConnected || !isSamePlayPage()) return;
+			if (modernPlayContainer !== container) {
+				modernPlayPlayer === null || modernPlayPlayer === void 0 || modernPlayPlayer.destroy();
+				modernPlayPlayer = void 0;
+				modernPlaySource = "";
+				modernPlayContainer === null || modernPlayContainer === void 0 || modernPlayContainer.classList.remove("k-girigirilove-player-mounted");
+				modernPlayContainer = container;
+				modernPlayAnimeId = id;
+			}
+			if (!modernPlayPlayer) {
 				const playerRoot = document.createElement("div");
 				container.append(playerRoot);
 				container.classList.add("k-girigirilove-player-mounted");
-				player = createKPlayer(playerRoot);
-				player.on("prev", () => switchEpisode(-1));
-				player.on("next", () => switchEpisode(1));
-				player.on("canplay", syncCurrentEpisode);
-				player.on("enterwidescreen", () => {
+				modernPlayPlayer = createKPlayer(playerRoot);
+				modernPlayPlayer.on("prev", () => switchEpisode(-1));
+				modernPlayPlayer.on("next", () => switchEpisode(1));
+				modernPlayPlayer.on("canplay", syncCurrentEpisode);
+				modernPlayPlayer.on("enterwidescreen", () => {
 					document.body.classList.add("widescreen");
 					document.documentElement.style.overflow = "hidden";
 					document.documentElement.style.scrollbarGutter = "auto";
 				});
-				player.on("exitwidescreen", () => {
+				modernPlayPlayer.on("exitwidescreen", () => {
 					document.body.classList.remove("widescreen");
 					document.documentElement.style.overflow = "";
 					document.documentElement.style.scrollbarGutter = "";
 				});
 				const poster = container.querySelector(":scope > img");
-				if (poster === null || poster === void 0 ? void 0 : poster.src) player.media.poster = poster.src;
-				player.media.crossOrigin = nativeVideo.crossOrigin || "anonymous";
+				if (poster === null || poster === void 0 ? void 0 : poster.src) modernPlayPlayer.media.poster = poster.src;
+				modernPlayPlayer.media.crossOrigin = (nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.crossOrigin) || "anonymous";
 			}
-			nativeVideo.pause();
-			nativeVideo.muted = true;
-			if (playerSource !== source) {
-				playerSource = source;
-				player.src = source;
+			if (modernPlaySource !== source) {
+				modernPlaySource = source;
+				modernPlayPlayer.src = source;
 			}
+			if (nativeVideo) {
+				nativeVideo.pause();
+				nativeVideo.muted = true;
+				nativeVideo.removeAttribute("src");
+				nativeVideo.querySelectorAll("source[src]").forEach((sourceElement) => sourceElement.removeAttribute("src"));
+				nativeVideo.load();
+				const placeholder = document.createElement("video");
+				placeholder.setAttribute("data-k-native-placeholder", "");
+				placeholder.setAttribute("aria-hidden", "true");
+				placeholder.preload = "none";
+				placeholder.muted = true;
+				nativeVideo.replaceWith(placeholder);
+			}
+		};
+		let mountTask;
+		const mountPlayer = () => {
+			if (mountTask) return;
+			mountTask = mountPlayerAsync().finally(() => {
+				mountTask = void 0;
+			});
 		};
 		const observer = new MutationObserver(() => {
 			mountPlayer();
@@ -8998,14 +9109,11 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		syncCurrentEpisode();
 		return () => {
 			observer.disconnect();
-			player === null || player === void 0 || player.destroy();
-			player = void 0;
-			playerContainer === null || playerContainer === void 0 || playerContainer.classList.remove("k-girigirilove-player-mounted");
-			playerContainer = void 0;
-			playerSource = "";
-			document.body.classList.remove("widescreen");
-			document.documentElement.style.overflow = "";
-			document.documentElement.style.scrollbarGutter = "";
+			if (isSamePlayPage()) {
+				modernSourceRequestId++;
+				return;
+			}
+			releaseModernPlayer();
 		};
 	}
 	function getModernDetailInfo(root, id, sm, apiInfo) {
@@ -9072,8 +9180,8 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		};
 	}
 	function getApiEpisodes(info, id) {
-		var _info$vod_play_url;
-		return ((_info$vod_play_url = info.vod_play_url) !== null && _info$vod_play_url !== void 0 ? _info$vod_play_url : "").split("$$$").map((source, sourceIndex) => ({
+		var _info$vod_play_url2;
+		return ((_info$vod_play_url2 = info.vod_play_url) !== null && _info$vod_play_url2 !== void 0 ? _info$vod_play_url2 : "").split("$$$").map((source, sourceIndex) => ({
 			sourceIndex,
 			episodes: source.split("#").map((item, episodeIndex) => {
 				const separator = item.indexOf("$");
@@ -9107,14 +9215,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		var _getApiEpisodes;
 		const isModernDetail = new RegExp(`^/detail/${id}/?$`).test(window.location.pathname);
 		let detailDocument = document;
-		const apiInfo = await fetch(`https://m3u8.girigirilove.com/api.php/Vod/get_detail?vod_id=${encodeURIComponent(id)}&user_id=`, {
-			cache: "no-store",
-			headers: { accept: "application/json" }
-		}).then(async (response) => {
-			if (!response.ok) return;
-			const result = await response.json();
-			return result.code === 1 ? result.info : void 0;
-		}).catch(() => void 0);
+		const apiInfo = await getGirigiriDetail(id);
 		const hasApiEpisodes = Boolean(apiInfo && ((_getApiEpisodes = getApiEpisodes(apiInfo, id)) === null || _getApiEpisodes === void 0 ? void 0 : _getApiEpisodes.episodes.length));
 		if (!isModernDetail && !hasApiEpisodes) {
 			const response = await fetch(`/detail/${id}`);
