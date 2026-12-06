@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.6
+// @version      1.62.7
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.6</td></tr>
+      <tr><td>脚本版本</td><td>1.62.7</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.6
+脚本版本: 1.62.7
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -8942,10 +8942,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		modernSourceRequestId++;
 		modernPlayPlayer === null || modernPlayPlayer === void 0 || modernPlayPlayer.destroy();
 		modernPlayPlayer = void 0;
-		modernPlayContainer === null || modernPlayContainer === void 0 || modernPlayContainer.classList.remove("k-girigirilove-player-mounted");
 		modernPlayContainer = void 0;
 		modernPlaySource = "";
 		modernPlayAnimeId = "";
+		document.body.classList.remove("k-girigirilove-player-mounted");
 		document.body.classList.remove("widescreen");
 		document.documentElement.style.overflow = "";
 		document.documentElement.style.scrollbarGutter = "";
@@ -9074,14 +9074,13 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				modernPlayPlayer === null || modernPlayPlayer === void 0 || modernPlayPlayer.destroy();
 				modernPlayPlayer = void 0;
 				modernPlaySource = "";
-				modernPlayContainer === null || modernPlayContainer === void 0 || modernPlayContainer.classList.remove("k-girigirilove-player-mounted");
 				modernPlayContainer = container;
 				modernPlayAnimeId = id;
 			}
 			if (!modernPlayPlayer) {
 				const playerRoot = document.createElement("div");
 				container.append(playerRoot);
-				container.classList.add("k-girigirilove-player-mounted");
+				document.body.classList.add("k-girigirilove-player-mounted");
 				modernPlayPlayer = createKPlayer(playerRoot);
 				modernPlayPlayer.on("prev", () => switchEpisode(-1));
 				modernPlayPlayer.on("next", () => switchEpisode(1));
@@ -9367,7 +9366,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	});
 	//#endregion
 	//#region src/adapter/girigirilove/index.scss
-	injectStyle(".girigirilove [rel~=sponsored] {\n  display: none !important;\n}\n.girigirilove .site-container .page-stack > section.banner-ads.banner-ads-columns:nth-of-type(2),\n.girigirilove .site-container .page-stack > section.banner-ads.banner-ads-columns:nth-of-type(3) {\n  display: none !important;\n}\n.girigirilove .page-stack > .space-y-5:nth-of-type(2) > .min-w-0.space-y-5 > section.banner-ads.banner-ads-columns {\n  display: none !important;\n}\n.girigirilove #main-content section.banner-ads.banner-ads-compact {\n  display: none !important;\n}\n.girigirilove .video-player.k-girigirilove-player-mounted > :not(#k-player-wrapper) {\n  display: none !important;\n}\n.girigirilove .watch-video > .video-player {\n  display: flex;\n}\n.girigirilove .video-player #k-player-wrapper {\n  position: absolute;\n  inset: 0;\n  z-index: 30;\n}\n.girigirilove .video-player #k-player-wrapper.k-player-widescreen {\n  position: fixed;\n  inset: 0;\n  width: 100vw;\n  height: 100vh;\n  height: 100dvh;\n  z-index: 10000;\n}\n.girigirilove .update-info {\n  cursor: pointer;\n  margin-left: 16px;\n}\n.girigirilove .k-watch-row {\n  position: relative;\n  min-height: 24px;\n}\n.girigirilove .k-watch-progress {\n  display: block;\n  overflow: hidden;\n  padding-right: 0;\n  text-overflow: ellipsis;\n  transition: padding-right 180ms ease;\n  white-space: nowrap;\n}\n.girigirilove .k-watch-progress a {\n  color: inherit;\n}\n.girigirilove .k-watch-progress a:hover {\n  color: var(--foreground);\n}\n.girigirilove .k-unsubscribe-btn {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  display: inline-flex;\n  width: 24px;\n  height: 24px;\n  align-items: center;\n  justify-content: center;\n  padding: 4px;\n  border: none;\n  border-radius: 6px;\n  background-color: rgba(220, 38, 38, 0.14);\n  color: #dc2626;\n  cursor: pointer;\n  opacity: 0;\n  pointer-events: none;\n  transform: translate(8px, -50%);\n  transition: background-color 180ms ease, opacity 180ms ease, transform 180ms ease;\n  visibility: hidden;\n}\n.girigirilove .k-unsubscribe-btn svg {\n  width: 18px;\n  height: 18px;\n}\n.girigirilove .k-unsubscribe-btn:hover {\n  background-color: rgba(220, 38, 38, 0.24);\n}\n.girigirilove .k-unsubscribe-btn:focus-visible {\n  opacity: 1;\n  pointer-events: auto;\n  outline: 2px solid #dc2626;\n  outline-offset: 2px;\n}\n.girigirilove .k-subscription-card:hover .k-watch-progress,\n.girigirilove .k-subscription-card:focus-within .k-watch-progress {\n  padding-right: 28px;\n}\n.girigirilove .k-subscription-card:hover .k-unsubscribe-btn,\n.girigirilove .k-subscription-card:focus-within .k-unsubscribe-btn {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translate(0, -50%);\n  visibility: visible;\n}\n@media (hover: none) {\n  .girigirilove .k-watch-progress {\n    padding-right: 28px;\n  }\n  .girigirilove .k-unsubscribe-btn {\n    opacity: 1;\n    pointer-events: auto;\n    transform: translate(0, -50%);\n    visibility: visible;\n  }\n}\n.girigirilove .MacPlayer {\n  padding: 0 !important;\n}\n.girigirilove.widescreen .video-player {\n  z-index: 10001;\n  overflow: visible;\n  contain: none;\n  isolation: auto;\n}\n.girigirilove.widescreen .head,\n.girigirilove.widescreen .header_nav0,\n.girigirilove.widescreen .header_nav1,\n.girigirilove.widescreen .top-back.hoa,\n.girigirilove.widescreen .fixedGroup {\n  visibility: hidden;\n  pointer-events: none;\n}");
+	injectStyle(".girigirilove [rel~=sponsored] {\n  display: none !important;\n}\n.girigirilove .site-container .page-stack > section.banner-ads.banner-ads-columns:nth-of-type(2),\n.girigirilove .site-container .page-stack > section.banner-ads.banner-ads-columns:nth-of-type(3) {\n  display: none !important;\n}\n.girigirilove .page-stack > .space-y-5:nth-of-type(2) > .min-w-0.space-y-5 > section.banner-ads.banner-ads-columns {\n  display: none !important;\n}\n.girigirilove #main-content section.banner-ads.banner-ads-compact {\n  display: none !important;\n}\n.girigirilove.k-girigirilove-player-mounted .video-player > :not(#k-player-wrapper) {\n  display: none !important;\n}\n.girigirilove .watch-video > .video-player {\n  display: flex;\n}\n.girigirilove .video-player #k-player-wrapper {\n  position: absolute;\n  inset: 0;\n  z-index: 30;\n}\n.girigirilove .video-player #k-player-wrapper.k-player-widescreen {\n  position: fixed;\n  inset: 0;\n  width: 100vw;\n  height: 100vh;\n  height: 100dvh;\n  z-index: 10000;\n}\n.girigirilove .update-info {\n  cursor: pointer;\n  margin-left: 16px;\n}\n.girigirilove .k-watch-row {\n  position: relative;\n  min-height: 24px;\n}\n.girigirilove .k-watch-progress {\n  display: block;\n  overflow: hidden;\n  padding-right: 0;\n  text-overflow: ellipsis;\n  transition: padding-right 180ms ease;\n  white-space: nowrap;\n}\n.girigirilove .k-watch-progress a {\n  color: inherit;\n}\n.girigirilove .k-watch-progress a:hover {\n  color: var(--foreground);\n}\n.girigirilove .k-unsubscribe-btn {\n  position: absolute;\n  top: 50%;\n  right: 0;\n  display: inline-flex;\n  width: 24px;\n  height: 24px;\n  align-items: center;\n  justify-content: center;\n  padding: 4px;\n  border: none;\n  border-radius: 6px;\n  background-color: rgba(220, 38, 38, 0.14);\n  color: #dc2626;\n  cursor: pointer;\n  opacity: 0;\n  pointer-events: none;\n  transform: translate(8px, -50%);\n  transition: background-color 180ms ease, opacity 180ms ease, transform 180ms ease;\n  visibility: hidden;\n}\n.girigirilove .k-unsubscribe-btn svg {\n  width: 18px;\n  height: 18px;\n}\n.girigirilove .k-unsubscribe-btn:hover {\n  background-color: rgba(220, 38, 38, 0.24);\n}\n.girigirilove .k-unsubscribe-btn:focus-visible {\n  opacity: 1;\n  pointer-events: auto;\n  outline: 2px solid #dc2626;\n  outline-offset: 2px;\n}\n.girigirilove .k-subscription-card:hover .k-watch-progress,\n.girigirilove .k-subscription-card:focus-within .k-watch-progress {\n  padding-right: 28px;\n}\n.girigirilove .k-subscription-card:hover .k-unsubscribe-btn,\n.girigirilove .k-subscription-card:focus-within .k-unsubscribe-btn {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translate(0, -50%);\n  visibility: visible;\n}\n@media (hover: none) {\n  .girigirilove .k-watch-progress {\n    padding-right: 28px;\n  }\n  .girigirilove .k-unsubscribe-btn {\n    opacity: 1;\n    pointer-events: auto;\n    transform: translate(0, -50%);\n    visibility: visible;\n  }\n}\n.girigirilove .MacPlayer {\n  padding: 0 !important;\n}\n.girigirilove.widescreen .video-player {\n  z-index: 10001;\n  overflow: visible;\n  contain: none;\n  isolation: auto;\n}\n.girigirilove.widescreen .head,\n.girigirilove.widescreen .header_nav0,\n.girigirilove.widescreen .header_nav1,\n.girigirilove.widescreen .top-back.hoa,\n.girigirilove.widescreen .fixedGroup {\n  visibility: hidden;\n  pointer-events: none;\n}");
 	//#endregion
 	//#region src/adapter/girigirilove/index.ts
 	runtime.register({
