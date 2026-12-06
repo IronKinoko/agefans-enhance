@@ -331,18 +331,49 @@ class DanmakuPlugin {
     const episodeName = this.state.videoInfo.episode
     const normalizedEpisodeName = episodeName.trim()
     const episodeNumber = +normalizedEpisodeName
-    let episode: Episode | undefined
+    const hasEpisodeNumber =
+      Boolean(normalizedEpisodeName) && !isNaN(episodeNumber)
+    const getEpisodeNumber = (name: string) => {
+      const matched = name.match(
+        /(?:^|[^0-9.])0*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*[集话]/
+      )
+      return matched ? +matched[1] : undefined
+    }
 
     const storedEpisodeId = storageEpisodeName(
       `${this.state.videoInfo.rawName}.${this.state.videoInfo.episode}`
     )
-    if (storedEpisodeId) {
-      episode = this.state.episodes.find(
-        (episode) => String(episode.id) === storedEpisodeId
-      )
+    const storedEpisode = storedEpisodeId
+      ? this.state.episodes.find(
+          (episode) => String(episode.id) === storedEpisodeId
+        )
+      : undefined
+    let episode: Episode | undefined
+
+    if (storedEpisode) {
+      const storedEpisodeNumber = getEpisodeNumber(storedEpisode.name)
+      if (
+        !hasEpisodeNumber ||
+        storedEpisodeNumber === undefined ||
+        storedEpisodeNumber === episodeNumber
+      ) {
+        episode = storedEpisode
+      }
     }
 
-    if (!episode && normalizedEpisodeName && !isNaN(episodeNumber)) {
+    if (!episode && normalizedEpisodeName) {
+      if (hasEpisodeNumber) {
+        episode = this.state.episodes.find(
+          ({ name }) => getEpisodeNumber(name) === episodeNumber
+        )
+      } else {
+        episode = this.state.episodes.find((episode) =>
+          episode.name.includes(normalizedEpisodeName)
+        )
+      }
+    }
+
+    if (!episode && hasEpisodeNumber) {
       const prefix = `${this.state.videoInfo.rawName}.`
       let closestDistance = Infinity
 
@@ -371,20 +402,7 @@ class DanmakuPlugin {
       }
     }
 
-    if (!episode && normalizedEpisodeName) {
-      if (!isNaN(episodeNumber)) {
-        episode = this.state.episodes.find(({ name }) => {
-          const matched = name.match(
-            /(?:^|[^0-9.])0*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*[集话]/
-          )
-          return !!matched && +matched[1] === episodeNumber
-        })
-      } else {
-        episode = this.state.episodes.find((episode) =>
-          episode.name.includes(normalizedEpisodeName)
-        )
-      }
-    }
+    if (!episode) episode = storedEpisode
 
     this.elements.$episodes.val('')
     if (episode) {
