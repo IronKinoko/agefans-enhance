@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.7
+// @version      1.62.8
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.7</td></tr>
+      <tr><td>脚本版本</td><td>1.62.8</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.7
+脚本版本: 1.62.8
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5707,10 +5707,21 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			_defineProperty(this, "autoMatchEpisode", async () => {
 				const normalizedEpisodeName = _this.state.videoInfo.episode.trim();
 				const episodeNumber = +normalizedEpisodeName;
-				let episode;
+				const hasEpisodeNumber = Boolean(normalizedEpisodeName) && !isNaN(episodeNumber);
+				const getEpisodeNumber = (name) => {
+					const matched = name.match(/(?:^|[^0-9.])0*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*[集话]/);
+					return matched ? +matched[1] : void 0;
+				};
 				const storedEpisodeId = storageEpisodeName(`${_this.state.videoInfo.rawName}.${_this.state.videoInfo.episode}`);
-				if (storedEpisodeId) episode = _this.state.episodes.find((episode) => String(episode.id) === storedEpisodeId);
-				if (!episode && normalizedEpisodeName && !isNaN(episodeNumber)) {
+				const storedEpisode = storedEpisodeId ? _this.state.episodes.find((episode) => String(episode.id) === storedEpisodeId) : void 0;
+				let episode;
+				if (storedEpisode) {
+					const storedEpisodeNumber = getEpisodeNumber(storedEpisode.name);
+					if (!hasEpisodeNumber || storedEpisodeNumber === void 0 || storedEpisodeNumber === episodeNumber) episode = storedEpisode;
+				}
+				if (!episode && normalizedEpisodeName) if (hasEpisodeNumber) episode = _this.state.episodes.find(({ name }) => getEpisodeNumber(name) === episodeNumber);
+				else episode = _this.state.episodes.find((episode) => episode.name.includes(normalizedEpisodeName));
+				if (!episode && hasEpisodeNumber) {
 					const prefix = `${_this.state.videoInfo.rawName}.`;
 					let closestDistance = Infinity;
 					for (const [key, episodeId] of storageEpisodeName.entries()) {
@@ -5729,11 +5740,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 						closestDistance = distance;
 					}
 				}
-				if (!episode && normalizedEpisodeName) if (!isNaN(episodeNumber)) episode = _this.state.episodes.find(({ name }) => {
-					const matched = name.match(/(?:^|[^0-9.])0*([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*[集话]/);
-					return !!matched && +matched[1] === episodeNumber;
-				});
-				else episode = _this.state.episodes.find((episode) => episode.name.includes(normalizedEpisodeName));
+				if (!episode) episode = storedEpisode;
 				_this.elements.$episodes.val("");
 				if (episode) {
 					_this.elements.$episodes.val(episode.id);
@@ -9004,6 +9011,16 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		};
 	}
 	function getModernCurrentEpisodeTitle() {
+		const episodeIndexParam = new URLSearchParams(window.location.search).get("episodeIndex");
+		const episodeIndex = Number(episodeIndexParam);
+		const hasEpisodeIndex = episodeIndexParam !== null && Number.isInteger(episodeIndex) && episodeIndex >= 0;
+		if (hasEpisodeIndex) {
+			var _activeEpisode$parent, _episodeButtons$episo;
+			const activeEpisode = document.querySelector("#main-content button[aria-current=\"true\"]");
+			const episodeButtons = activeEpisode === null || activeEpisode === void 0 || (_activeEpisode$parent = activeEpisode.parentElement) === null || _activeEpisode$parent === void 0 ? void 0 : _activeEpisode$parent.querySelectorAll(":scope > button");
+			const episodeTitle = episodeButtons === null || episodeButtons === void 0 || (_episodeButtons$episo = episodeButtons[episodeIndex]) === null || _episodeButtons$episo === void 0 || (_episodeButtons$episo = _episodeButtons$episo.textContent) === null || _episodeButtons$episo === void 0 ? void 0 : _episodeButtons$episo.trim();
+			if (episodeTitle) return episodeTitle;
+		}
 		const currentText = Array.from(document.querySelectorAll("#main-content *")).filter((element) => element.children.length === 0).map((element) => {
 			var _element$textContent$, _element$textContent;
 			return (_element$textContent$ = (_element$textContent = element.textContent) === null || _element$textContent === void 0 ? void 0 : _element$textContent.trim()) !== null && _element$textContent$ !== void 0 ? _element$textContent$ : "";
@@ -9012,10 +9029,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			var _currentText$replace$;
 			return (_currentText$replace$ = currentText.replace(/^(當前播放|当前播放)\s*[:：]/, "").split(/[·•]/).pop()) === null || _currentText$replace$ === void 0 ? void 0 : _currentText$replace$.trim();
 		}
-		const episodeIndexParam = new URLSearchParams(window.location.search).get("episodeIndex");
-		if (episodeIndexParam === null) return;
-		const episodeIndex = Number(episodeIndexParam);
-		if (Number.isInteger(episodeIndex) && episodeIndex >= 0) return String(episodeIndex + 1).padStart(2, "0");
+		if (hasEpisodeIndex) return String(episodeIndex + 1).padStart(2, "0");
 	}
 	function runInModernPlay() {
 		var _window$location$path2;
