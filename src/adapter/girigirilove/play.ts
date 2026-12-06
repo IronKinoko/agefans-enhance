@@ -157,6 +157,27 @@ export function runInDetail() {
 }
 
 export function getModernCurrentEpisodeTitle() {
+  const episodeIndexParam = new URLSearchParams(window.location.search).get(
+    'episodeIndex'
+  )
+  const episodeIndex = Number(episodeIndexParam)
+  const hasEpisodeIndex =
+    episodeIndexParam !== null &&
+    Number.isInteger(episodeIndex) &&
+    episodeIndex >= 0
+
+  if (hasEpisodeIndex) {
+    const activeEpisode = document.querySelector<HTMLButtonElement>(
+      '#main-content button[aria-current="true"]'
+    )
+    const episodeButtons =
+      activeEpisode?.parentElement?.querySelectorAll<HTMLButtonElement>(
+        ':scope > button'
+      )
+    const episodeTitle = episodeButtons?.[episodeIndex]?.textContent?.trim()
+    if (episodeTitle) return episodeTitle
+  }
+
   const currentText = Array.from(document.querySelectorAll('#main-content *'))
     .filter((element) => element.children.length === 0)
     .map((element) => element.textContent?.trim() ?? '')
@@ -170,13 +191,7 @@ export function getModernCurrentEpisodeTitle() {
       ?.trim()
   }
 
-  const episodeIndexParam = new URLSearchParams(window.location.search).get(
-    'episodeIndex'
-  )
-  if (episodeIndexParam === null) return
-
-  const episodeIndex = Number(episodeIndexParam)
-  if (Number.isInteger(episodeIndex) && episodeIndex >= 0) {
+  if (hasEpisodeIndex) {
     return String(episodeIndex + 1).padStart(2, '0')
   }
 }
