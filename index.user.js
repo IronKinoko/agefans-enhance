@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.5
+// @version      1.62.6
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -12,6 +12,7 @@
 // @include      https://pro.ascepan.top/*
 // @include      https://jx.ejtsyc.com*
 // @include      https://jx.wuzhoupai.com*
+// @include      https://yyds.wuzhoupai.com*
 // @include      https://danmu.yhdmjx.com/*
 // @include      https://*.sp-flv.com*
 // @include      https://*43.240.74.134*
@@ -3625,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.5</td></tr>
+      <tr><td>脚本版本</td><td>1.62.6</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3751,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.5
+脚本版本: 1.62.6
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -6355,6 +6356,30 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			$("body").append("<div id=\"k-player-container\"/>");
 			player$2 = createKPlayer("#k-player-container", { eventToParentWindow: true });
 			player$2.src = url;
+		},
+		/**
+		* agefans-03
+		* @include yyds.wuzhoupai.com:8443/?url=
+		*/
+		"agefans-03": async () => {
+			let url = "";
+			while (!url) {
+				url = await execInUnsafeWindow(() => {
+					var _window$stray2;
+					return (_window$stray2 = window.stray) === null || _window$stray2 === void 0 ? void 0 : _window$stray2.url;
+				});
+				await sleep(100);
+			}
+			await execInUnsafeWindow(() => {
+				var _window$art2;
+				return (_window$art2 = window.art) === null || _window$art2 === void 0 ? void 0 : _window$art2.destroy(false);
+			});
+			$("#artplayer").remove();
+			$("#loading").remove();
+			$(".player-wrapper").remove();
+			$("body").append("<div id=\"k-player-container\"/>");
+			player$2 = createKPlayer("#k-player-container", { eventToParentWindow: true });
+			player$2.src = url;
 		}
 	};
 	//#endregion
@@ -6370,7 +6395,8 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			"43.240.74.134",
 			"43.240.156.118",
 			"jx.ejtsyc.com",
-			"jx.wuzhoupai.com"
+			"jx.wuzhoupai.com",
+			"yyds.wuzhoupai.com"
 		],
 		opts: [
 			{
@@ -6398,6 +6424,11 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				test: () => !!window.location.href.match(/((43\.240\.74\.134)|(43\.240\.156\.118)|(jx\.ejtsyc\.com)|(jx\.wuzhoupai\.com)).*m3u8.*url=/),
 				runInIframe: true,
 				run: parser$2["agefans-02"]
+			},
+			{
+				test: () => !!window.location.href.match(/yyds\.wuzhoupai\.com.*url=/),
+				runInIframe: true,
+				run: parser$2["agefans-03"]
 			}
 		],
 		search: {
