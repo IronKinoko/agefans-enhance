@@ -12,6 +12,7 @@ runtime.register({
     '43.240.156.118',
     'jx.ejtsyc.com',
     'jx.wuzhoupai.com',
+    'yyds.wuzhoupai.com',
   ],
   opts: [
     {
@@ -45,6 +46,11 @@ runtime.register({
         ),
       runInIframe: true,
       run: parser['agefans-02'],
+    },
+    {
+      test: () => !!window.location.href.match(/yyds\.wuzhoupai\.com.*url=/),
+      runInIframe: true,
+      run: parser['agefans-03'],
     },
   ],
   search: {

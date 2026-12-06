@@ -116,4 +116,24 @@ export const parser = {
     player = createKPlayer('#k-player-container', { eventToParentWindow: true })
     player.src = url
   },
+  /**
+   * agefans-03
+   * @include yyds.wuzhoupai.com:8443/?url=
+   */
+  'agefans-03': async () => {
+    let url: string = ''
+    while (!url) {
+      url = await execInUnsafeWindow(() => window.stray?.url)
+      await sleep(100)
+    }
+
+    await execInUnsafeWindow(() => window.art?.destroy(false))
+
+    $('#artplayer').remove()
+    $('#loading').remove()
+    $('.player-wrapper').remove()
+    $('body').append('<div id="k-player-container"/>')
+    player = createKPlayer('#k-player-container', { eventToParentWindow: true })
+    player.src = url
+  },
 }
