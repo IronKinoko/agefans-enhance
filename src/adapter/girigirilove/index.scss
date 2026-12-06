@@ -23,7 +23,7 @@
     display: none !important;
   }
 
-  .video-player.k-girigirilove-player-mounted > :not(#k-player-wrapper) {
+  &.k-girigirilove-player-mounted .video-player > :not(#k-player-wrapper) {
     display: none !important;
   }
 
