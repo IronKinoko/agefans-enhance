@@ -71,10 +71,10 @@ function releaseModernPlayer() {
   modernSourceRequestId++
   modernPlayPlayer?.destroy()
   modernPlayPlayer = undefined
-  modernPlayContainer?.classList.remove('k-girigirilove-player-mounted')
   modernPlayContainer = undefined
   modernPlaySource = ''
   modernPlayAnimeId = ''
+  document.body.classList.remove('k-girigirilove-player-mounted')
   document.body.classList.remove('widescreen')
   document.documentElement.style.overflow = ''
   document.documentElement.style.scrollbarGutter = ''
@@ -260,7 +260,6 @@ export function runInModernPlay() {
       modernPlayPlayer?.destroy()
       modernPlayPlayer = undefined
       modernPlaySource = ''
-      modernPlayContainer?.classList.remove('k-girigirilove-player-mounted')
       modernPlayContainer = container
       modernPlayAnimeId = id
     }
@@ -268,7 +267,7 @@ export function runInModernPlay() {
     if (!modernPlayPlayer) {
       const playerRoot = document.createElement('div')
       container.append(playerRoot)
-      container.classList.add('k-girigirilove-player-mounted')
+      document.body.classList.add('k-girigirilove-player-mounted')
 
       modernPlayPlayer = createKPlayer(playerRoot)
       modernPlayPlayer.on('prev', () => switchEpisode(-1))
