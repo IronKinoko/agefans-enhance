@@ -44,6 +44,7 @@
   }
   .k-danmaku--scrolling {
     animation-duration: var(--duration) !important;
+    animation-delay: var(--delay) !important;
   }
   @media (max-width: 576px) {
     .k-danmaku {
