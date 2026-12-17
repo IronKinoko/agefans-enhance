@@ -1,5 +1,9 @@
 import { KPlayer } from '../../player'
 import { createKPlayer } from '../common/createKPlayer'
+import {
+  clearRateLimitReloadGuard,
+  recoverInitialRateLimit,
+} from './endpointGuard'
 
 /** 站点自带的播放器，是 media-chrome 的 web component */
 const SITE_PLAYER_SELECTOR = 'media-controller'
@@ -185,7 +189,12 @@ function syncPlayer() {
   const src = getSiteVideoSrc()
   const parent = getSitePlayer()?.parentElement
   // 站点播放器是客户端渲染的，进入播放页后要等一会儿才出现
-  if (!src || !parent) return
+  if (!src || !parent) {
+    recoverInitialRateLimit(getScope())
+    return
+  }
+
+  clearRateLimitReloadGuard()
 
   // 切集后站点会重建 video 节点（地址变化）；站点重渲染还会把我们的节点挪进
   // 隐藏的旧页面，所以除了地址，还要确认自己的节点仍在当前页面的容器里

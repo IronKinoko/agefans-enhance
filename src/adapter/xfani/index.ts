@@ -1,4 +1,5 @@
 import { runtime } from '../../runtime'
+import { installPlaybackEndpointGuard } from './endpointGuard'
 import { getAnimeName, getEpisodeName, runInNextTop } from './play'
 import './index.scss'
 
@@ -11,8 +12,14 @@ runtime.register({
   domains: ['next.xifanacg.com'],
   opts: [
     // spa 模式下 setup 只执行一次，run 每次路由变化重新执行，
-    // 所以 body class 与监听器在 setup 里注册，挂载进 run 里。
-    { test: '*', setup: () => $('body').addClass('xfani-next') },
+    // 所以 body class、节点容灾劫持与监听器在 setup 里注册，挂载进 run 里。
+    {
+      test: '*',
+      setup: () => {
+        $('body').addClass('xfani-next')
+        installPlaybackEndpointGuard()
+      },
+    },
     { test: /^\/anime\/\d+\/play\/\d+/, run: runInNextTop },
   ],
   spa: true,
