@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.8
+// @version      1.62.9
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.8</td></tr>
+      <tr><td>脚本版本</td><td>1.62.9</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.8
+脚本版本: 1.62.9
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5478,7 +5478,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	};
 	//#endregion
 	//#region src/player/plugins/danmaku/index.scss
-	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 210px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}");
+	injectStyle("#k-player-danmaku {\n  position: absolute;\n  left: 0;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  z-index: 10;\n  pointer-events: none;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n#k-player-danmaku-notification {\n  line-height: 1.6;\n}\n#k-player-danmaku-notification .title {\n  text-align: center;\n  font-weight: 500;\n  font-size: 16px;\n}\n#k-player-danmaku-notification img {\n  width: 40%;\n  display: block;\n  margin: 0 auto 8px;\n}\n#k-player-danmaku-notification a {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-notification p {\n  margin: 0;\n}\n#k-player-danmaku-notification p:not(:last-child) {\n  margin-bottom: 8px;\n}\n#k-player-danmaku .k-danmaku {\n  font-size: calc(var(--danmaku-font-size, 24px) * var(--danmaku-font-size-scale, 1));\n  font-family: SimHei, \"Microsoft JhengHei\", Arial, Helvetica, sans-serif;\n  font-weight: bold;\n  text-shadow: black 1px 0px 1px, black 0px 1px 1px, black 0px -1px 1px, black -1px 0px 1px;\n  line-height: 1.3;\n}\n#k-player-danmaku .k-danmaku--scrolling {\n  animation-duration: var(--duration) !important;\n  animation-delay: var(--delay) !important;\n}\n@media (max-width: 576px) {\n  #k-player-danmaku .k-danmaku {\n    --danmaku-font-size: 16px;\n  }\n}\n#k-player-danmaku-overlay {\n  width: 210px;\n}\n#k-player-danmaku-search-form > * {\n  font-size: 14px;\n  box-sizing: border-box;\n  text-align: left;\n}\n#k-player-danmaku-search-form input,\n#k-player-danmaku-search-form select {\n  display: block;\n  margin-top: 6px;\n  width: 100%;\n}\n#k-player-danmaku-search-form label {\n  display: block;\n}\n#k-player-danmaku-search-form label > span:not(.open-danmaku-list) {\n  line-height: 1.4;\n  color: var(--k-player-field-label);\n}\n#k-player-danmaku-search-form label + label {\n  margin-top: 12px;\n}\n#k-player-danmaku-search-form .open-danmaku-list {\n  cursor: pointer;\n  transition: color 0.15s;\n}\n#k-player-danmaku-search-form .open-danmaku-list:hover * {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-search-form .specific-thanks {\n  color: rgba(255, 255, 255, 0.72);\n  font-size: 12px;\n  position: absolute;\n  left: 8px;\n  bottom: 8px;\n  user-select: none;\n}\n#k-player-danmaku-setting-form {\n  padding: 0;\n}\n#k-player-danmaku-setting-form input {\n  margin: 0;\n}\n#k-player-danmaku-filter-form {\n  padding: 0;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper {\n  display: flex;\n  align-items: center;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div {\n  flex: 1;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper > div input {\n  width: 100%;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label {\n  margin-left: 8px;\n  border: 0;\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  white-space: nowrap;\n  user-select: none;\n}\n#k-player-danmaku-filter-form .ft-input-wrapper label:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-filter-table {\n  margin-top: 8px;\n}\n#k-player-danmaku-filter-table .ft-body {\n  height: 200px;\n  overflow: auto;\n}\n#k-player-danmaku-filter-table .ft-body::-webkit-scrollbar {\n  display: none;\n}\n#k-player-danmaku-filter-table .ft-row {\n  display: flex;\n  border-radius: 4px;\n  transition: all 0.15s;\n}\n#k-player-danmaku-filter-table .ft-row:hover {\n  background: var(--k-player-background-highlight);\n}\n#k-player-danmaku-filter-table .ft-content {\n  padding: 4px 8px;\n  flex: 1px;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n#k-player-danmaku-filter-table .ft-op {\n  flex-shrink: 0;\n  padding: 4px 8px;\n}\n#k-player-danmaku-filter-table a {\n  color: white;\n  cursor: pointer;\n  transition: color 0.15s;\n  user-select: none;\n}\n#k-player-danmaku-filter-table a:hover {\n  color: var(--k-player-primary-color);\n}\n#k-player-danmaku-log {\n  position: absolute;\n  inset: 0;\n  padding: 8px;\n  overflow: auto;\n}\n#k-player-danmaku-log .k-player-danmaku-log-item {\n  border-bottom: 1px solid rgba(255, 255, 255, 0.2);\n  padding-bottom: 4px;\n  margin-bottom: 4px;\n  line-height: 1.4;\n}\n#k-player-danmaku-log .k-player-danmaku-log-content {\n  padding: 4px 8px;\n  border-radius: 4px;\n  background: rgba(255, 255, 255, 0.2);\n  margin-top: 4px;\n}\n#k-player-danmaku-log .k-player-danmaku-log-code {\n  white-space: pre-wrap;\n  word-wrap: break-word;\n  display: -webkit-box;\n  -webkit-line-clamp: 3;\n  line-clamp: 3;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-height: 60px;\n  font-size: 12px;\n}\n\n#k-player-pbp {\n  position: absolute;\n  top: -17px;\n  height: 28px;\n  -webkit-appearance: none;\n  appearance: none;\n  left: 0;\n  position: absolute;\n  margin-left: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  margin-right: calc(var(--plyr-range-thumb-height, 13px) * -0.5);\n  width: calc(100% + var(--plyr-range-thumb-height, 13px));\n  pointer-events: none;\n}\n\n#k-player-pbp-played-path {\n  color: var(--k-player-primary-color);\n}\n\n.plyr__controls__item.plyr__progress__container:hover #k-player-pbp {\n  top: -18px;\n}\n\n.plyr__switch-danmaku .icon--pressed {\n  --color: var(--k-player-primary-color);\n  transition: 0.3s all ease;\n}\n\n.plyr__switch-danmaku:hover .icon--pressed {\n  --color: white;\n}\n\n.k-popover-active .plyr__tooltip {\n  display: none;\n}\n\n.k-player-controls-force-show.plyr .plyr__controls {\n  opacity: 1;\n  pointer-events: auto;\n  transform: translateY(0);\n}\n\n.k-player-danmaku-list {\n  box-sizing: border-box;\n  font-size: 14px;\n  line-height: normal;\n  font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Oxygen, Ubuntu, Cantarell, \"Open Sans\", \"Helvetica Neue\", sans-serif;\n}\n.k-player-danmaku-list-wrapper {\n  height: 500px;\n  max-height: 80vh;\n  display: flex;\n  flex-direction: column;\n}\n.k-player-danmaku-list-table-wrapper {\n  flex: 1;\n  min-height: 0;\n  overflow-y: scroll;\n  position: relative;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar {\n  width: 8px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb {\n  background: rgba(0, 0, 0, 0.15);\n  border-radius: 999px;\n}\n.k-player-danmaku-list-table-wrapper::-webkit-scrollbar-thumb:hover {\n  background-color: rgba(0, 0, 0, 0.45);\n}\n.k-player-danmaku-list-table {\n  width: 100%;\n  border-spacing: 0;\n  border-collapse: separate;\n  table-layout: fixed;\n}\n.k-player-danmaku-list-table th,\n.k-player-danmaku-list-table td {\n  padding: 10px 8px;\n  border-bottom: 1px solid var(--k-modal-line);\n  word-wrap: break-word;\n  word-break: break-all;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table th {\n  position: sticky;\n  background-color: white;\n  top: 0;\n  z-index: 1;\n}\n.k-player-danmaku-list-table th:nth-child(1) {\n  width: 55px;\n}\n.k-player-danmaku-list-table td:nth-child(2) {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.k-player-danmaku-list-table th:nth-child(3) {\n  width: 100px;\n}\n.k-player-danmaku-list-table a {\n  color: var(--k-player-primary-color);\n  margin: -4px 0 -4px -8px;\n  padding: 4px 8px;\n  border-radius: var(--k-radius-xs);\n  text-decoration: none;\n  cursor: pointer;\n  display: inline-block;\n  white-space: nowrap;\n}\n.k-player-danmaku-list-table a:hover {\n  color: var(--k-player-primary-color);\n  background-color: var(--k-player-primary-color-highlight);\n}");
 	//#endregion
 	//#region src/player/plugins/danmaku/parser.ts
 	function parsePakkuDanmakuXML(xml) {
@@ -6946,9 +6946,9 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	//#endregion
 	//#region src/adapter/common/subscriptionSchedule.template.html
 	var subscriptionSchedule_template_default = {
-		"viewSwitch": "<div \n  id=\"viewSwitch\"\r\n  class=\"k-subscription-view-switch\"\r\n  role=\"group\"\r\n  aria-label=\"订阅视图\"\r\n>\r\n  <button \n    type=\"button\"\r\n    data-subscription-view=\"list\"\r\n    aria-label=\"列表模式\"\r\n    title=\"列表模式\"\r\n  >\r\n    <svg \n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\r\n      <rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\r\n      <rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\r\n      <rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\r\n    </svg>\r\n  </button>\r\n  <button \n    type=\"button\"\r\n    data-subscription-view=\"schedule\"\r\n    aria-label=\"时间表模式\"\r\n    title=\"时间表模式\"\r\n  >\r\n    <svg \n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\" ></rect>\r\n      <path d=\"M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2M14 17h2\" ></path>\r\n    </svg>\r\n  </button>\r\n</div>",
-		"subSchedule": "<div id=\"subSchedule\">\r\n  {{# if (isEmpty) { }}\r\n  <div class=\"k-schedule-empty-state\">\r\n    <svg \n      class=\"k-schedule-empty-icon\"\r\n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\r\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\r\n      <path d=\"M19 3v4M17 5h4\" ></path>\r\n    </svg>\r\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\r\n  </div>\r\n  {{# } else { }}\r\n  <div class=\"k-schedule-scroll\" tabindex=\"0\" aria-label=\"订阅时间表\">\r\n    <div class=\"k-schedule-grid\">\r\n      {{# days.forEach((day) => { }}\r\n      <section class=\"k-schedule-day{{ day.isToday ? ' is-today' : '' }}\">\r\n        <h3 class=\"k-schedule-heading\">\r\n          <span>{{ day.date }}</span>\r\n          <strong>{{ day.weekday }}{{ day.isToday ? ' · 今天' : '' }}</strong>\r\n        </h3>\r\n        <div class=\"k-schedule-items\">\r\n          {{# day.list.forEach((item) => { }} {{ renderItem({ item,\r\n          isUnscheduled: false }) }} {{# }) }} {{# if (!day.list.length) { }}\r\n          <p class=\"k-schedule-empty\">暂无更新</p>\r\n          {{# } }}\r\n        </div>\r\n      </section>\r\n      {{# }) }}\r\n    </div>\r\n  </div>\r\n  <div class=\"k-schedule-indicator\" aria-hidden=\"true\" hidden>\r\n    <div class=\"k-schedule-indicator-thumb\"></div>\r\n  </div>\r\n  {{# [ { title: '暂无固定更新时间', list: unscheduled }, { title: '已完结',\r\n  list: completed } ].filter((group) => group.list.length).forEach((group) => {\r\n  }}\r\n  <section class=\"k-schedule-unscheduled\">\r\n    <h3>{{ group.title }}</h3>\r\n    <div class=\"k-schedule-unscheduled-items\">\r\n      {{# group.list.forEach((item) => { }} {{ renderItem({ item, isUnscheduled:\r\n      true }) }} {{# }) }}\r\n    </div>\r\n  </section>\r\n  {{# }) }} {{# } }}\r\n</div>",
-		"subScheduleItem": "<article \n  id=\"subScheduleItem\"\r\n  class=\"k-subscription-card k-schedule-item{{ isUnscheduled ? ' is-unscheduled' : '' }}\"\r\n>\r\n  <div class=\"k-schedule-side\">\r\n    <span class=\"k-schedule-time\"\r\n      >{{- isUnscheduled ? (item.sub.status?.trim() || '未知状态') : (item.time\r\n      || '待定') }}</span>\r\n    <button \n      type=\"button\"\r\n      class=\"k-unsubscribe-btn\"\r\n      data-subscription-id=\"{{- item.sub.id }}\"\r\n      title=\"取消订阅\"\r\n      aria-label=\"取消订阅 {{- item.sub.title }}\"\r\n    >\r\n      <svg \n        aria-hidden=\"true\"\r\n        viewBox=\"0 0 24 24\"\r\n        fill=\"none\"\r\n        stroke=\"currentColor\"\r\n        stroke-width=\"2\"\r\n        stroke-linecap=\"round\"\r\n        stroke-linejoin=\"round\"\r\n      >\r\n        <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\r\n        <path d=\"M9 21h4\" ></path>\r\n        <path d=\"m16 14 5 5m0-5-5 5\" ></path>\r\n      </svg>\r\n    </button>\r\n  </div>\r\n  <a \n    class=\"k-schedule-cover\"\r\n    href=\"{{- item.sub.current.url }}\"\r\n    title=\"{{- item.sub.title }}\"\r\n  >\r\n    <img \n      src=\"{{- item.sub.thumbnail }}\"\r\n      alt=\"{{- item.sub.title }}\"\r\n      loading=\"lazy\"\r\n      decoding=\"async\"\r\n    >\r\n  </a>\r\n  <div class=\"k-schedule-details\">\r\n    <a class=\"k-schedule-title\" href=\"{{- item.sub.current.url }}\"\r\n      >{{- item.sub.title }}</a>\r\n    <div class=\"k-schedule-progress\">\r\n      <span>{{- labels.current }}</span>\r\n      <a href=\"{{- item.sub.current.url }}\">{{- item.sub.current.title }}</a>\r\n      <span>{{- labels.last }}</span>\r\n      <a href=\"{{- item.sub.last.url }}\">{{- item.sub.last.title }}</a>\r\n    </div>\r\n  </div>\r\n</article>"
+		"viewSwitch": "<div   id=\"viewSwitch\"\n  class=\"k-subscription-view-switch\"\n  role=\"group\"\n  aria-label=\"订阅视图\"\n>\n  <button     type=\"button\"\n    data-subscription-view=\"list\"\n    aria-label=\"列表模式\"\n    title=\"列表模式\"\n  >\n    <svg       aria-hidden=\"true\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      stroke-width=\"2\"\n      stroke-linecap=\"round\"\n      stroke-linejoin=\"round\"\n    >\n      <rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\n      <rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\n      <rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\n      <rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\" ></rect>\n    </svg>\n  </button>\n  <button     type=\"button\"\n    data-subscription-view=\"schedule\"\n    aria-label=\"时间表模式\"\n    title=\"时间表模式\"\n  >\n    <svg       aria-hidden=\"true\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      stroke-width=\"2\"\n      stroke-linecap=\"round\"\n      stroke-linejoin=\"round\"\n    >\n      <rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\" ></rect>\n      <path d=\"M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2M14 17h2\" ></path>\n    </svg>\n  </button>\n</div>",
+		"subSchedule": "<div id=\"subSchedule\">\n  {{# if (isEmpty) { }}\n  <div class=\"k-schedule-empty-state\">\n    <svg       class=\"k-schedule-empty-icon\"\n      aria-hidden=\"true\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      stroke-width=\"2\"\n      stroke-linecap=\"round\"\n      stroke-linejoin=\"round\"\n    >\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\n      <path d=\"M19 3v4M17 5h4\" ></path>\n    </svg>\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\n  </div>\n  {{# } else { }}\n  <div class=\"k-schedule-scroll\" tabindex=\"0\" aria-label=\"订阅时间表\">\n    <div class=\"k-schedule-grid\">\n      {{# days.forEach((day) => { }}\n      <section class=\"k-schedule-day{{ day.isToday ? ' is-today' : '' }}\">\n        <h3 class=\"k-schedule-heading\">\n          <span>{{ day.date }}</span>\n          <strong>{{ day.weekday }}{{ day.isToday ? ' · 今天' : '' }}</strong>\n        </h3>\n        <div class=\"k-schedule-items\">\n          {{# day.list.forEach((item) => { }} {{ renderItem({ item,\n          isUnscheduled: false }) }} {{# }) }} {{# if (!day.list.length) { }}\n          <p class=\"k-schedule-empty\">暂无更新</p>\n          {{# } }}\n        </div>\n      </section>\n      {{# }) }}\n    </div>\n  </div>\n  <div class=\"k-schedule-indicator\" aria-hidden=\"true\" hidden>\n    <div class=\"k-schedule-indicator-thumb\"></div>\n  </div>\n  {{# [ { title: '暂无固定更新时间', list: unscheduled }, { title: '已完结',\n  list: completed } ].filter((group) => group.list.length).forEach((group) => {\n  }}\n  <section class=\"k-schedule-unscheduled\">\n    <h3>{{ group.title }}</h3>\n    <div class=\"k-schedule-unscheduled-items\">\n      {{# group.list.forEach((item) => { }} {{ renderItem({ item, isUnscheduled:\n      true }) }} {{# }) }}\n    </div>\n  </section>\n  {{# }) }} {{# } }}\n</div>",
+		"subScheduleItem": "<article   id=\"subScheduleItem\"\n  class=\"k-subscription-card k-schedule-item{{ isUnscheduled ? ' is-unscheduled' : '' }}\"\n>\n  <div class=\"k-schedule-side\">\n    <span class=\"k-schedule-time\"\n      >{{- isUnscheduled ? (item.sub.status?.trim() || '未知状态') : (item.time\n      || '待定') }}</span>\n    <button       type=\"button\"\n      class=\"k-unsubscribe-btn\"\n      data-subscription-id=\"{{- item.sub.id }}\"\n      title=\"取消订阅\"\n      aria-label=\"取消订阅 {{- item.sub.title }}\"\n    >\n      <svg         aria-hidden=\"true\"\n        viewBox=\"0 0 24 24\"\n        fill=\"none\"\n        stroke=\"currentColor\"\n        stroke-width=\"2\"\n        stroke-linecap=\"round\"\n        stroke-linejoin=\"round\"\n      >\n        <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\n        <path d=\"M9 21h4\" ></path>\n        <path d=\"m16 14 5 5m0-5-5 5\" ></path>\n      </svg>\n    </button>\n  </div>\n  <a     class=\"k-schedule-cover\"\n    href=\"{{- item.sub.current.url }}\"\n    title=\"{{- item.sub.title }}\"\n  >\n    <img       src=\"{{- item.sub.thumbnail }}\"\n      alt=\"{{- item.sub.title }}\"\n      loading=\"lazy\"\n      decoding=\"async\"\n    >\n  </a>\n  <div class=\"k-schedule-details\">\n    <a class=\"k-schedule-title\" href=\"{{- item.sub.current.url }}\"\n      >{{- item.sub.title }}</a>\n    <div class=\"k-schedule-progress\">\n      <span>{{- labels.current }}</span>\n      <a href=\"{{- item.sub.current.url }}\">{{- item.sub.current.title }}</a>\n      <span>{{- labels.last }}</span>\n      <a href=\"{{- item.sub.last.url }}\">{{- item.sub.last.title }}</a>\n    </div>\n  </div>\n</article>"
 	};
 	//#endregion
 	//#region src/adapter/common/subscriptionSchedule.scss
@@ -7206,8 +7206,8 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	//#endregion
 	//#region src/adapter/agefans/subscribe.template.html
 	var subscribe_template_default$2 = {
-		"subListContainer": "<div id=\"subListContainer\" class=\"text_list_box mb-4\">\r\n  <div class=\"text_list_box--hd\">\r\n    <div class=\"d-flex align-items-start justify-content-between gap-2 pb-2\">\r\n      <div>\r\n        <h6 class=\"title mb-0\">订阅列表</h6>\r\n        <span class=\"update-info\" title=\"点击可强制更新数据\"></span>\r\n      </div>\r\n      <div data-subscription-view-switch></div>\r\n    </div>\r\n  </div>\r\n  <div id=\"subList\"></div>\r\n</div>",
-		"subList": "<div id=\"subList\">\r\n  {{# if (groups.every(o => o.list.length === 0)) { }}\r\n  <div class=\"text_list_box--bd\">\r\n    <div class=\"text_list_box_wrapper\">\r\n      <ul class=\"text_list_item\">\r\n        <li>\r\n          <div class=\"d-flex position-relative\">\r\n            <div class=\"flex-grow-1 text-truncate pe-2\">\r\n              订阅喜欢的番剧，在播放页面标题右侧添加订阅\r\n            </div>\r\n          </div>\r\n        </li>\r\n      </ul>\r\n    </div>\r\n  </div>\r\n  {{# } }}\r\n  \r\n  {{# groups.filter(o => !!o.list.length).forEach(({list, day}) => { }}\r\n  <div class=\"text_list_box--bd\">\r\n    <div class=\"sub-group-day\">{{day}}</div>\r\n    <div class=\"text_list_box_wrapper\">\r\n      <ul class=\"text_list_item\">\r\n        {{# list.forEach(item => { }}\r\n        <li>\r\n          <div class=\"d-flex position-relative\">\r\n            <div class=\"text-truncate pe-2\">\r\n              <a \n                href=\"{{item.current.url}}\"\r\n                class=\"text-decoration-none link-light common_alink\"\r\n                >{{item.title}}</a>\r\n            </div>\r\n            <div class=\"flex-grow-1 title_new\"></div>\r\n            <div class=\"title_sub text-truncate\">\r\n              <a \n                class=\"text-decoration-none link-light common_alink\"\r\n                href=\"{{item.current.url}}\"\r\n                >{{item.current.title}}</a>\r\n              <span>/</span>\r\n              <a \n                class=\"text-decoration-none link-light common_alink\"\r\n                href=\"{{item.last.url}}\"\r\n                >{{item.last.title}}</a>\r\n            </div>\r\n\r\n            <div class=\"sub-thumbnail-box\">\r\n              <img \n                class=\"sub-thumbnail\"\r\n                src=\"{{item.thumbnail}}\"\r\n                alt=\"{{item.title}}\"\r\n              >\r\n            </div>\r\n          </div>\r\n        </li>\r\n        {{# }) }}\r\n      </ul>\r\n    </div>\r\n  </div>\r\n  {{# }) }}\r\n</div>"
+		"subListContainer": "<div id=\"subListContainer\" class=\"text_list_box mb-4\">\n  <div class=\"text_list_box--hd\">\n    <div class=\"d-flex align-items-start justify-content-between gap-2 pb-2\">\n      <div>\n        <h6 class=\"title mb-0\">订阅列表</h6>\n        <span class=\"update-info\" title=\"点击可强制更新数据\"></span>\n      </div>\n      <div data-subscription-view-switch></div>\n    </div>\n  </div>\n  <div id=\"subList\"></div>\n</div>",
+		"subList": "<div id=\"subList\">\n  {{# if (groups.every(o => o.list.length === 0)) { }}\n  <div class=\"text_list_box--bd\">\n    <div class=\"text_list_box_wrapper\">\n      <ul class=\"text_list_item\">\n        <li>\n          <div class=\"d-flex position-relative\">\n            <div class=\"flex-grow-1 text-truncate pe-2\">\n              订阅喜欢的番剧，在播放页面标题右侧添加订阅\n            </div>\n          </div>\n        </li>\n      </ul>\n    </div>\n  </div>\n  {{# } }}\n  \n  {{# groups.filter(o => !!o.list.length).forEach(({list, day}) => { }}\n  <div class=\"text_list_box--bd\">\n    <div class=\"sub-group-day\">{{day}}</div>\n    <div class=\"text_list_box_wrapper\">\n      <ul class=\"text_list_item\">\n        {{# list.forEach(item => { }}\n        <li>\n          <div class=\"d-flex position-relative\">\n            <div class=\"text-truncate pe-2\">\n              <a                 href=\"{{item.current.url}}\"\n                class=\"text-decoration-none link-light common_alink\"\n                >{{item.title}}</a>\n            </div>\n            <div class=\"flex-grow-1 title_new\"></div>\n            <div class=\"title_sub text-truncate\">\n              <a                 class=\"text-decoration-none link-light common_alink\"\n                href=\"{{item.current.url}}\"\n                >{{item.current.title}}</a>\n              <span>/</span>\n              <a                 class=\"text-decoration-none link-light common_alink\"\n                href=\"{{item.last.url}}\"\n                >{{item.last.title}}</a>\n            </div>\n\n            <div class=\"sub-thumbnail-box\">\n              <img                 class=\"sub-thumbnail\"\n                src=\"{{item.thumbnail}}\"\n                alt=\"{{item.title}}\"\n              >\n            </div>\n          </div>\n        </li>\n        {{# }) }}\n      </ul>\n    </div>\n  </div>\n  {{# }) }}\n</div>"
 	};
 	//#endregion
 	//#region src/adapter/agefans/play.ts
@@ -7655,8 +7655,8 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	//#endregion
 	//#region src/adapter/cycanime/subscribe.template.html
 	var subscribe_template_default$1 = {
-		"subListContainer": "<div id=\"subListContainer\" class=\"content-visibility-auto space-y-4\">\r\n  <div class=\"mb-4 flex items-center justify-between gap-4\">\r\n    <div>\r\n      <h2 class=\"text-xl font-semibold text-foreground md:text-2xl\">\r\n        订阅列表\r\n      </h2>\r\n      <button \n        class=\"update-info inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground\"\r\n        title=\"点击可强制更新数据\"\r\n        type=\"button\"\r\n      >\r\n        检查更新\r\n      </button>\r\n    </div>\r\n    <div data-subscription-view-switch></div>\r\n  </div>\r\n  <div id=\"subList\"></div>\r\n</div>",
-		"subList": "<div id=\"subList\">\r\n  {{# if (list.length === 0) { }}\r\n  <div class=\"k-schedule-empty-state\">\r\n    <svg \n      class=\"k-schedule-empty-icon\"\r\n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\r\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\r\n      <path d=\"M19 3v4M17 5h4\" ></path>\r\n    </svg>\r\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\r\n  </div>\r\n  {{# } else { }}\r\n  <div \n    class=\"grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6 lg:gap-5\"\r\n  >\r\n    {{# list.forEach((item) => { }}\r\n    <div \n      class=\"group k-subscription-card block min-w-0 rounded-lg transition-transform duration-200 hover:-translate-y-0.5\"\r\n    >\r\n      <a href=\"{{item.current.url}}\">\r\n        <span \n          class=\"relative block overflow-hidden bg-muted aspect-[3/4] isolate rounded-lg [backface-visibility:hidden] [clip-path:inset(0_round_0.5rem)] [contain:paint] [transform:translateZ(0)]\"\r\n        >\r\n          <img \n            alt=\"{{item.title}}\"\r\n            loading=\"lazy\"\r\n            decoding=\"async\"\r\n            class=\"block h-full w-full object-cover transform-gpu transition-transform duration-300 [backface-visibility:hidden] group-hover:scale-[1.04]\"\r\n            src=\"{{item.thumbnail}}\"\r\n          >\r\n          <span \n            class=\"absolute bottom-2 right-2 inline-flex h-[22px] max-w-[calc(100%-16px)] items-center rounded-md bg-black/60 px-2 text-xs font-semibold text-white backdrop-blur truncate max-sm:bottom-1.5 max-sm:right-1.5 max-sm:h-[18px] max-sm:px-1.5 max-sm:text-[10px]\"\r\n            >{{item.status || item.last.title}}</span>\r\n        </span>\r\n      </a>\r\n      <div class=\"mt-2.5 space-y-1 max-sm:mt-1.5\">\r\n        <a \n          href=\"{{item.current.url}}\"\r\n          class=\"line-clamp-2 text-sm font-medium leading-[1.4] text-card-foreground transition-colors group-hover:text-primary max-sm:text-xs\"\r\n        >\r\n          {{item.title}}\r\n        </a>\r\n        <div \n          class=\"k-watch-row flex min-w-0 items-center gap-1 text-xs text-muted-foreground\"\r\n        >\r\n          <span class=\"k-watch-progress min-w-0 flex-1 truncate\">\r\n            观看至\r\n            <a href=\"{{item.current.url}}\" class=\"hover:text-foreground\">\r\n              {{item.current.title}}\r\n            </a>\r\n            /\r\n            <a href=\"{{item.last.url}}\" class=\"hover:text-foreground\">\r\n              {{item.last.title}}\r\n            </a>\r\n          </span>\r\n          <button \n            type=\"button\"\r\n            class=\"k-unsubscribe-btn\"\r\n            data-subscription-id=\"{{item.id}}\"\r\n            title=\"取消订阅\"\r\n            aria-label=\"取消订阅 {{item.title}}\"\r\n          >\r\n            <svg \n              aria-hidden=\"true\"\r\n              class=\"h-4 w-4\"\r\n              viewBox=\"0 0 24 24\"\r\n              fill=\"none\"\r\n              stroke=\"currentColor\"\r\n              stroke-width=\"2\"\r\n              stroke-linecap=\"round\"\r\n              stroke-linejoin=\"round\"\r\n            >\r\n              <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\r\n              <path d=\"M9 21h4\" ></path>\r\n              <path d=\"m16 14 5 5m0-5-5 5\" ></path>\r\n            </svg>\r\n          </button>\r\n        </div>\r\n      </div>\r\n    </div>\r\n    {{# }) }}\r\n  </div>\r\n  {{# } }}\r\n</div>"
+		"subListContainer": "<div id=\"subListContainer\" class=\"content-visibility-auto space-y-4\">\n  <div class=\"mb-4 flex items-center justify-between gap-4\">\n    <div>\n      <h2 class=\"text-xl font-semibold text-foreground md:text-2xl\">\n        订阅列表\n      </h2>\n      <button         class=\"update-info inline-flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground\"\n        title=\"点击可强制更新数据\"\n        type=\"button\"\n      >\n        检查更新\n      </button>\n    </div>\n    <div data-subscription-view-switch></div>\n  </div>\n  <div id=\"subList\"></div>\n</div>",
+		"subList": "<div id=\"subList\">\n  {{# if (list.length === 0) { }}\n  <div class=\"k-schedule-empty-state\">\n    <svg       class=\"k-schedule-empty-icon\"\n      aria-hidden=\"true\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      stroke-width=\"2\"\n      stroke-linecap=\"round\"\n      stroke-linejoin=\"round\"\n    >\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\n      <path d=\"M19 3v4M17 5h4\" ></path>\n    </svg>\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\n  </div>\n  {{# } else { }}\n  <div     class=\"grid grid-cols-3 gap-3 sm:grid-cols-4 sm:gap-4 lg:grid-cols-6 lg:gap-5\"\n  >\n    {{# list.forEach((item) => { }}\n    <div       class=\"group k-subscription-card block min-w-0 rounded-lg transition-transform duration-200 hover:-translate-y-0.5\"\n    >\n      <a href=\"{{item.current.url}}\">\n        <span           class=\"relative block overflow-hidden bg-muted aspect-[3/4] isolate rounded-lg [backface-visibility:hidden] [clip-path:inset(0_round_0.5rem)] [contain:paint] [transform:translateZ(0)]\"\n        >\n          <img             alt=\"{{item.title}}\"\n            loading=\"lazy\"\n            decoding=\"async\"\n            class=\"block h-full w-full object-cover transform-gpu transition-transform duration-300 [backface-visibility:hidden] group-hover:scale-[1.04]\"\n            src=\"{{item.thumbnail}}\"\n          >\n          <span             class=\"absolute bottom-2 right-2 inline-flex h-[22px] max-w-[calc(100%-16px)] items-center rounded-md bg-black/60 px-2 text-xs font-semibold text-white backdrop-blur truncate max-sm:bottom-1.5 max-sm:right-1.5 max-sm:h-[18px] max-sm:px-1.5 max-sm:text-[10px]\"\n            >{{item.status || item.last.title}}</span>\n        </span>\n      </a>\n      <div class=\"mt-2.5 space-y-1 max-sm:mt-1.5\">\n        <a           href=\"{{item.current.url}}\"\n          class=\"line-clamp-2 text-sm font-medium leading-[1.4] text-card-foreground transition-colors group-hover:text-primary max-sm:text-xs\"\n        >\n          {{item.title}}\n        </a>\n        <div           class=\"k-watch-row flex min-w-0 items-center gap-1 text-xs text-muted-foreground\"\n        >\n          <span class=\"k-watch-progress min-w-0 flex-1 truncate\">\n            观看至\n            <a href=\"{{item.current.url}}\" class=\"hover:text-foreground\">\n              {{item.current.title}}\n            </a>\n            /\n            <a href=\"{{item.last.url}}\" class=\"hover:text-foreground\">\n              {{item.last.title}}\n            </a>\n          </span>\n          <button             type=\"button\"\n            class=\"k-unsubscribe-btn\"\n            data-subscription-id=\"{{item.id}}\"\n            title=\"取消订阅\"\n            aria-label=\"取消订阅 {{item.title}}\"\n          >\n            <svg               aria-hidden=\"true\"\n              class=\"h-4 w-4\"\n              viewBox=\"0 0 24 24\"\n              fill=\"none\"\n              stroke=\"currentColor\"\n              stroke-width=\"2\"\n              stroke-linecap=\"round\"\n              stroke-linejoin=\"round\"\n            >\n              <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\n              <path d=\"M9 21h4\" ></path>\n              <path d=\"m16 14 5 5m0-5-5 5\" ></path>\n            </svg>\n          </button>\n        </div>\n      </div>\n    </div>\n    {{# }) }}\n  </div>\n  {{# } }}\n</div>"
 	};
 	//#endregion
 	//#region \0@oxc-project+runtime@0.139.0/helpers/esm/objectWithoutPropertiesLoose.js
@@ -8498,6 +8498,205 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		}
 	});
 	//#endregion
+	//#region src/adapter/xfani/endpointGuard.ts
+	/**
+	* 稀饭动漫 Next 默认首选接口 https://api.xifanacg.com 走 Veilx-Edge CDN，
+	* 未登录访客在后端会共享 CDN 回源 IP 的限流桶，极易直接 429；
+	* 且站点前端 EndpointPool 不对 /functions/ 与 429 做故障转移。
+	*
+	* 这里将站点内置的其它官方备用节点置前，并在页面主世界劫持 fetch：
+	* 1. 优先将 localStorage['xfdm:supabaseEndpoints'].lastGood 切到备用节点；
+	* 2. 请求 issue-web-playback 时优先走可用备用节点，遇 429 / 5xx / 网络异常自动轮询其余官方节点。
+	*/
+	const DEFAULT_RATE_LIMITED_HOST = "https://api.xifanacg.com";
+	const FALLBACK_ENDPOINTS = [
+		"https://supa.xifanacg.com",
+		"https://rzmsnqblptbceicadbyd.galentwww.cn",
+		"https://api2.xifandm.net",
+		DEFAULT_RATE_LIMITED_HOST
+	];
+	const STORAGE_KEY$1 = "xfdm:supabaseEndpoints";
+	const PLAYBACK_PATH = "/functions/v1/issue-web-playback";
+	const RELOAD_GUARD_KEY = "xfani_rate_limit_reloaded_href";
+	const RATE_LIMIT_TEXT = "请求过于频繁，登录可以立即观看";
+	/** 站点 EndpointPool 对 lastGood 的有效期为 6 小时，超过 3 小时即提前续期 */
+	const LAST_GOOD_REFRESH_MS = 10800 * 1e3;
+	function isValidFallbackHost(host) {
+		return typeof host === "string" && host.startsWith("https://") && host !== DEFAULT_RATE_LIMITED_HOST;
+	}
+	function buildOrderedEndpoints(remote) {
+		const set = /* @__PURE__ */ new Set();
+		for (const host of FALLBACK_ENDPOINTS) if (host !== DEFAULT_RATE_LIMITED_HOST) set.add(host);
+		if (Array.isArray(remote)) {
+			for (const item of remote) if (isValidFallbackHost(item)) set.add(item);
+		}
+		set.add(DEFAULT_RATE_LIMITED_HOST);
+		return Array.from(set);
+	}
+	function preferFallbackEndpointInStorage() {
+		try {
+			const raw = localStorage.getItem(STORAGE_KEY$1);
+			const parsed = raw ? JSON.parse(raw) : null;
+			const data = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+			const now = Date.now();
+			const hasValidLastGood = isValidFallbackHost(data.lastGood);
+			const lastGoodFresh = typeof data.lastGoodAt === "number" && Number.isFinite(data.lastGoodAt) && now >= data.lastGoodAt && now - data.lastGoodAt < LAST_GOOD_REFRESH_MS;
+			const remotePrefersPrimary = Array.isArray(data.remote) && data.remote[0] === DEFAULT_RATE_LIMITED_HOST;
+			if (!hasValidLastGood || !lastGoodFresh || remotePrefersPrimary) {
+				const ordered = buildOrderedEndpoints(data.remote);
+				data.remote = ordered;
+				data.remoteAt = now;
+				data.lastGood = hasValidLastGood && ordered.includes(data.lastGood) ? data.lastGood : ordered[0];
+				data.lastGoodAt = now;
+				localStorage.setItem(STORAGE_KEY$1, JSON.stringify(data));
+			}
+		} catch (_unused) {}
+	}
+	function installPlaybackEndpointGuard() {
+		preferFallbackEndpointInStorage();
+		execInUnsafeWindow(() => {
+			const win = window;
+			if (win.__xfaniPlaybackFetchGuardInstalled) return;
+			win.__xfaniPlaybackFetchGuardInstalled = true;
+			const DEFAULT_RATE_LIMITED_HOST = "https://api.xifanacg.com";
+			const FALLBACK_ENDPOINTS = [
+				"https://supa.xifanacg.com",
+				"https://rzmsnqblptbceicadbyd.galentwww.cn",
+				"https://api2.xifandm.net",
+				DEFAULT_RATE_LIMITED_HOST
+			];
+			const STORAGE_KEY = "xfdm:supabaseEndpoints";
+			const PLAYBACK_PATH = "/functions/v1/issue-web-playback";
+			const getOrderedEndpoints = () => {
+				const set = /* @__PURE__ */ new Set();
+				for (const host of FALLBACK_ENDPOINTS) if (host !== DEFAULT_RATE_LIMITED_HOST) set.add(host);
+				try {
+					const raw = localStorage.getItem(STORAGE_KEY);
+					const data = raw ? JSON.parse(raw) : null;
+					if (Array.isArray(data === null || data === void 0 ? void 0 : data.remote)) {
+						for (const item of data.remote) if (typeof item === "string" && item.startsWith("https://") && item !== DEFAULT_RATE_LIMITED_HOST) set.add(item);
+					}
+				} catch (_unused2) {}
+				set.add(DEFAULT_RATE_LIMITED_HOST);
+				return Array.from(set);
+			};
+			const persistGoodHost = (host) => {
+				try {
+					const raw = localStorage.getItem(STORAGE_KEY);
+					const parsed = raw ? JSON.parse(raw) : null;
+					const data = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+					data.lastGood = host;
+					data.lastGoodAt = Date.now();
+					localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+				} catch (_unused3) {}
+			};
+			let preferredHost = null;
+			try {
+				const raw = localStorage.getItem(STORAGE_KEY);
+				const data = raw ? JSON.parse(raw) : null;
+				if (typeof (data === null || data === void 0 ? void 0 : data.lastGood) === "string" && data.lastGood.startsWith("https://") && data.lastGood !== DEFAULT_RATE_LIMITED_HOST) preferredHost = data.lastGood;
+			} catch (_unused4) {}
+			const origFetch = window.fetch.bind(window);
+			window.fetch = async function(input, init) {
+				var _init$signal;
+				const urlStr = typeof input === "string" ? input : input instanceof URL ? input.href : input === null || input === void 0 ? void 0 : input.url;
+				if (!urlStr || !urlStr.includes(PLAYBACK_PATH)) return origFetch(input, init);
+				let parsed;
+				try {
+					parsed = new URL(urlStr, location.href);
+				} catch (_unused5) {
+					return origFetch(input, init);
+				}
+				const endpoints = getOrderedEndpoints();
+				if (!endpoints.includes(parsed.origin)) return origFetch(input, init);
+				const tryHosts = [];
+				if (preferredHost && endpoints.includes(preferredHost)) tryHosts.push(preferredHost);
+				if (parsed.origin !== DEFAULT_RATE_LIMITED_HOST && !tryHosts.includes(parsed.origin)) tryHosts.push(parsed.origin);
+				for (const host of endpoints) if (!tryHosts.includes(host)) tryHosts.push(host);
+				const signal = (_init$signal = init === null || init === void 0 ? void 0 : init.signal) !== null && _init$signal !== void 0 ? _init$signal : input instanceof Request ? input.signal : void 0;
+				const bodyBuffer = input instanceof Request && (init === null || init === void 0 ? void 0 : init.body) === void 0 && input.method !== "GET" && input.method !== "HEAD" ? await input.clone().arrayBuffer() : void 0;
+				const callHost = (host) => {
+					const nextUrl = `${host}${parsed.pathname}${parsed.search}${parsed.hash}`;
+					if (input instanceof Request) {
+						const reqInit = Object.assign({
+							method: input.method,
+							headers: input.headers,
+							credentials: input.credentials,
+							cache: input.cache,
+							redirect: input.redirect,
+							referrer: input.referrer,
+							referrerPolicy: input.referrerPolicy,
+							integrity: input.integrity,
+							keepalive: input.keepalive,
+							mode: input.mode,
+							signal: input.signal
+						}, init);
+						if ((init === null || init === void 0 ? void 0 : init.body) === void 0 && bodyBuffer !== void 0) reqInit.body = bodyBuffer;
+						return origFetch(nextUrl, reqInit);
+					}
+					return origFetch(nextUrl, init);
+				};
+				let lastRes;
+				let lastErr;
+				for (const host of tryHosts) {
+					if (signal === null || signal === void 0 ? void 0 : signal.aborted) {
+						var _signal$reason;
+						throw (_signal$reason = signal.reason) !== null && _signal$reason !== void 0 ? _signal$reason : new DOMException("The operation was aborted.", "AbortError");
+					}
+					try {
+						var _lastRes$body2;
+						const res = await callHost(host);
+						if (res.status !== 429 && res.status < 500) {
+							var _lastRes$body;
+							lastRes === null || lastRes === void 0 || (_lastRes$body = lastRes.body) === null || _lastRes$body === void 0 || _lastRes$body.cancel().catch(() => {});
+							if (res.ok && host !== DEFAULT_RATE_LIMITED_HOST) {
+								preferredHost = host;
+								persistGoodHost(host);
+							}
+							return res;
+						}
+						lastRes === null || lastRes === void 0 || (_lastRes$body2 = lastRes.body) === null || _lastRes$body2 === void 0 || _lastRes$body2.cancel().catch(() => {});
+						lastRes = res;
+					} catch (err) {
+						if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw err;
+						lastErr = err;
+					}
+				}
+				if (lastRes) return lastRes;
+				throw lastErr;
+			};
+		});
+	}
+	function clearRateLimitReloadGuard() {
+		try {
+			if (sessionStorage.getItem(RELOAD_GUARD_KEY) === location.href) sessionStorage.removeItem(RELOAD_GUARD_KEY);
+		} catch (_unused6) {}
+	}
+	/**
+	* 兜底处理：由于脚本 @run-at 为 document-end，若首次打开页面时站点的第一笔
+	* issue-web-playback 请求在劫持生效前就已发往 api.xifanacg.com 并返回 429，
+	* 且备用节点尚未尝试过，则写入备用节点后仅自动重载一次恢复播放。
+	*/
+	function recoverInitialRateLimit(scope) {
+		var _container$textConten;
+		const container = scope || document.querySelector("main");
+		if (!(container === null || container === void 0 || (_container$textConten = container.textContent) === null || _container$textConten === void 0 ? void 0 : _container$textConten.includes(RATE_LIMIT_TEXT))) return;
+		try {
+			if (sessionStorage.getItem(RELOAD_GUARD_KEY) === location.href) return;
+		} catch (_unused7) {
+			return;
+		}
+		const playbackEntries = performance.getEntriesByType("resource").filter((e) => e.name.includes(PLAYBACK_PATH));
+		const hitPrimary429 = playbackEntries.some((e) => e.name.startsWith(DEFAULT_RATE_LIMITED_HOST) && e.responseStatus === 429);
+		const triedFallback = playbackEntries.some((e) => !e.name.startsWith(DEFAULT_RATE_LIMITED_HOST));
+		if (!hitPrimary429 || triedFallback) return;
+		preferFallbackEndpointInStorage();
+		try {
+			sessionStorage.setItem(RELOAD_GUARD_KEY, location.href);
+		} catch (_unused8) {}
+		location.reload();
+	}
+	//#endregion
 	//#region src/adapter/xfani/play.ts
 	/** 站点自带的播放器，是 media-chrome 的 web component */
 	const SITE_PLAYER_SELECTOR = "media-controller";
@@ -8647,7 +8846,11 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		}
 		const src = getSiteVideoSrc();
 		const parent = (_getSitePlayer2 = getSitePlayer()) === null || _getSitePlayer2 === void 0 ? void 0 : _getSitePlayer2.parentElement;
-		if (!src || !parent) return;
+		if (!src || !parent) {
+			recoverInitialRateLimit(getScope());
+			return;
+		}
+		clearRateLimitReloadGuard();
 		if (!player || !player.$wrapper[0] || src !== playingSrc || player.$wrapper[0].parentElement !== parent) {
 			mountPlayer(src);
 			return;
@@ -8714,7 +8917,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	}
 	//#endregion
 	//#region src/adapter/xfani/index.scss
-	injectStyle(".xfani-next media-controller {\n  display: none !important;\n}\n.xfani-next #k-player-wrapper {\n  position: relative;\n  width: 100%;\n  height: auto;\n  aspect-ratio: 16/9;\n  z-index: 20;\n  overflow: hidden;\n  border-radius: 12px;\n}\n.xfani-next #k-player-wrapper.k-player-widescreen {\n  position: fixed;\n  inset: 0;\n  aspect-ratio: auto;\n  z-index: 10000;\n  border-radius: 0;\n}\n.xfani-next.k-widescreen header,\n.xfani-next.k-widescreen nav[data-mobile-chrome] {\n  visibility: hidden;\n  pointer-events: none;\n}");
+	injectStyle("@charset \"UTF-8\";\n.xfani-next media-controller {\n  display: none !important;\n}\n.xfani-next [aria-label=顶栏广告] {\n  display: none !important;\n}\n.xfani-next aside:has(> div > button[aria-label=关闭广告]) {\n  display: none !important;\n}\n.xfani-next #k-player-wrapper {\n  position: relative;\n  width: 100%;\n  height: auto;\n  aspect-ratio: 16/9;\n  z-index: 20;\n  overflow: hidden;\n  border-radius: 12px;\n}\n.xfani-next #k-player-wrapper.k-player-widescreen {\n  position: fixed;\n  inset: 0;\n  aspect-ratio: auto;\n  z-index: 10000;\n  border-radius: 0;\n}\n.xfani-next.k-widescreen header,\n.xfani-next.k-widescreen nav[data-mobile-chrome] {\n  visibility: hidden;\n  pointer-events: none;\n}");
 	//#endregion
 	//#region src/adapter/xfani/index.ts
 	/**
@@ -8726,7 +8929,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		domains: ["next.xifanacg.com"],
 		opts: [{
 			test: "*",
-			setup: () => $("body").addClass("xfani-next")
+			setup: () => {
+				$("body").addClass("xfani-next");
+				installPlaybackEndpointGuard();
+			}
 		}, {
 			test: /^\/anime\/\d+\/play\/\d+/,
 			run: runInNextTop
@@ -8902,8 +9108,8 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	//#endregion
 	//#region src/adapter/girigirilove/subscribe.template.html
 	var subscribe_template_default = {
-		"subListContainer": "<section id=\"subListContainer\" class=\"min-w-0 k-subscription-section\">\r\n  <div \n    class=\"section-heading flex flex-wrap items-center justify-between gap-3 pb-5\"\r\n  >\r\n    <div class=\"flex min-w-0 flex-col items-start gap-1\">\r\n      <h2 \n        class=\"flex min-w-0 items-center gap-3 text-xl font-bold tracking-tight\"\r\n      >\r\n        <span \n          aria-hidden=\"true\"\r\n          class=\"h-5 w-1 shrink-0 rounded-full bg-primary\"\r\n        ></span>\r\n        <span>订阅列表</span>\r\n      </h2>\r\n      <button \n        class=\"update-info w-fit p-0 text-left text-xs text-muted-foreground transition-colors hover:text-foreground\"\r\n        title=\"点击可强制更新数据\"\r\n        type=\"button\"\r\n      >\r\n        检查更新\r\n      </button>\r\n    </div>\r\n    <div data-subscription-view-switch></div>\r\n  </div>\r\n  <div id=\"subList\"></div>\r\n</section>",
-		"subList": "<div id=\"subList\">\r\n  {{# if (list.length === 0) { }}\r\n  <div class=\"k-schedule-empty-state\">\r\n    <svg \n      class=\"k-schedule-empty-icon\"\r\n      aria-hidden=\"true\"\r\n      viewBox=\"0 0 24 24\"\r\n      fill=\"none\"\r\n      stroke=\"currentColor\"\r\n      stroke-width=\"2\"\r\n      stroke-linecap=\"round\"\r\n      stroke-linejoin=\"round\"\r\n    >\r\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\r\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\r\n      <path d=\"M19 3v4M17 5h4\" ></path>\r\n    </svg>\r\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\r\n  </div>\r\n  {{# } else { }}\r\n  <div class=\"media-grid pb-2\" aria-label=\"订阅列表\">\r\n    {{# list.forEach((item) => { }}\r\n    <article class=\"k-subscription-card group min-w-0\">\r\n      <a class=\"block\" href=\"{{item.current.url}}\" title=\"{{item.title}}\">\r\n        <div class=\"media-card min-w-0 flex flex-col gap-2.5\">\r\n          <div \n            class=\"poster relative aspect-[2/3] overflow-hidden rounded-xl bg-muted\"\r\n          >\r\n            <img \n              alt=\"{{item.title}}\"\r\n              loading=\"lazy\"\r\n              decoding=\"async\"\r\n              class=\"size-full object-cover\"\r\n              src=\"{{item.thumbnail}}\"\r\n            >\r\n            <div \n              class=\"absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8 text-xs text-white\"\r\n            >\r\n              {{item.status || item.last.title}}\r\n            </div>\r\n          </div>\r\n          <h3 \n            class=\"line-clamp-2 text-sm font-semibold leading-relaxed group-hover:text-primary\"\r\n          >\r\n            {{item.title}}\r\n          </h3>\r\n        </div>\r\n      </a>\r\n      <div \n        class=\"k-watch-row flex min-w-0 items-center gap-1 text-xs text-muted-foreground\"\r\n      >\r\n        <span class=\"k-watch-progress min-w-0 flex-1 truncate\">\r\n          观看至\r\n          <a href=\"{{item.current.url}}\" title=\"{{item.current.title}}\">\r\n            {{item.current.title}}\r\n          </a>\r\n          /\r\n          <a href=\"{{item.last.url}}\" title=\"{{item.last.title}}\">\r\n            {{item.last.title}}\r\n          </a>\r\n        </span>\r\n        <button \n          type=\"button\"\r\n          class=\"k-unsubscribe-btn\"\r\n          data-subscription-id=\"{{item.id}}\"\r\n          title=\"取消订阅\"\r\n          aria-label=\"取消订阅 {{item.title}}\"\r\n        >\r\n          <svg \n            aria-hidden=\"true\"\r\n            viewBox=\"0 0 24 24\"\r\n            fill=\"none\"\r\n            stroke=\"currentColor\"\r\n            stroke-width=\"2\"\r\n            stroke-linecap=\"round\"\r\n            stroke-linejoin=\"round\"\r\n          >\r\n            <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\r\n            <path d=\"M9 21h4\" ></path>\r\n            <path d=\"m16 14 5 5m0-5-5 5\" ></path>\r\n          </svg>\r\n        </button>\r\n      </div>\r\n    </article>\r\n    {{# }) }}\r\n  </div>\r\n  {{# } }}\r\n</div>"
+		"subListContainer": "<section id=\"subListContainer\" class=\"min-w-0 k-subscription-section\">\n  <div     class=\"section-heading flex flex-wrap items-center justify-between gap-3 pb-5\"\n  >\n    <div class=\"flex min-w-0 flex-col items-start gap-1\">\n      <h2         class=\"flex min-w-0 items-center gap-3 text-xl font-bold tracking-tight\"\n      >\n        <span           aria-hidden=\"true\"\n          class=\"h-5 w-1 shrink-0 rounded-full bg-primary\"\n        ></span>\n        <span>订阅列表</span>\n      </h2>\n      <button         class=\"update-info w-fit p-0 text-left text-xs text-muted-foreground transition-colors hover:text-foreground\"\n        title=\"点击可强制更新数据\"\n        type=\"button\"\n      >\n        检查更新\n      </button>\n    </div>\n    <div data-subscription-view-switch></div>\n  </div>\n  <div id=\"subList\"></div>\n</section>",
+		"subList": "<div id=\"subList\">\n  {{# if (list.length === 0) { }}\n  <div class=\"k-schedule-empty-state\">\n    <svg       class=\"k-schedule-empty-icon\"\n      aria-hidden=\"true\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      stroke-width=\"2\"\n      stroke-linecap=\"round\"\n      stroke-linejoin=\"round\"\n    >\n      <path d=\"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9\" ></path>\n      <path d=\"M13.7 21a2 2 0 0 1-3.4 0\" ></path>\n      <path d=\"M19 3v4M17 5h4\" ></path>\n    </svg>\n    <span>订阅喜欢的番剧，在播放页面标题右侧添加订阅</span>\n  </div>\n  {{# } else { }}\n  <div class=\"media-grid pb-2\" aria-label=\"订阅列表\">\n    {{# list.forEach((item) => { }}\n    <article class=\"k-subscription-card group min-w-0\">\n      <a class=\"block\" href=\"{{item.current.url}}\" title=\"{{item.title}}\">\n        <div class=\"media-card min-w-0 flex flex-col gap-2.5\">\n          <div             class=\"poster relative aspect-[2/3] overflow-hidden rounded-xl bg-muted\"\n          >\n            <img               alt=\"{{item.title}}\"\n              loading=\"lazy\"\n              decoding=\"async\"\n              class=\"size-full object-cover\"\n              src=\"{{item.thumbnail}}\"\n            >\n            <div               class=\"absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pb-3 pt-8 text-xs text-white\"\n            >\n              {{item.status || item.last.title}}\n            </div>\n          </div>\n          <h3             class=\"line-clamp-2 text-sm font-semibold leading-relaxed group-hover:text-primary\"\n          >\n            {{item.title}}\n          </h3>\n        </div>\n      </a>\n      <div         class=\"k-watch-row flex min-w-0 items-center gap-1 text-xs text-muted-foreground\"\n      >\n        <span class=\"k-watch-progress min-w-0 flex-1 truncate\">\n          观看至\n          <a href=\"{{item.current.url}}\" title=\"{{item.current.title}}\">\n            {{item.current.title}}\n          </a>\n          /\n          <a href=\"{{item.last.url}}\" title=\"{{item.last.title}}\">\n            {{item.last.title}}\n          </a>\n        </span>\n        <button           type=\"button\"\n          class=\"k-unsubscribe-btn\"\n          data-subscription-id=\"{{item.id}}\"\n          title=\"取消订阅\"\n          aria-label=\"取消订阅 {{item.title}}\"\n        >\n          <svg             aria-hidden=\"true\"\n            viewBox=\"0 0 24 24\"\n            fill=\"none\"\n            stroke=\"currentColor\"\n            stroke-width=\"2\"\n            stroke-linecap=\"round\"\n            stroke-linejoin=\"round\"\n          >\n            <path d=\"M15 18H4c0-2 3-2 3-9a5 5 0 0 1 8.5-3.5\" ></path>\n            <path d=\"M9 21h4\" ></path>\n            <path d=\"m16 14 5 5m0-5-5 5\" ></path>\n          </svg>\n        </button>\n      </div>\n    </article>\n    {{# }) }}\n  </div>\n  {{# } }}\n</div>"
 	};
 	//#endregion
 	//#region src/adapter/girigirilove/play.ts
@@ -9474,5 +9680,3 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	runtime.run();
 	//#endregion
 })(OpenCC, Hls, Plyr, Danmaku);
-
-// test: webhook sync verification - harmless comment
