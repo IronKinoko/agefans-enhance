@@ -4,6 +4,18 @@
     display: none !important;
   }
 
+  // 定点灭杀广告：
+  // 1. 顶栏广告区（窄屏时还会变成「查看推广广告」按钮）；
+  // 2. 播放页播放器下方的广告位 aside，站内只有它装着「关闭广告」按钮，
+  //    但 class 都是 Tailwind 工具类容易变，所以用 :has() 按内容定位。
+  [aria-label='顶栏广告'] {
+    display: none !important;
+  }
+
+  aside:has(> div > button[aria-label='关闭广告']) {
+    display: none !important;
+  }
+
   // KPlayer 会把挂载点替换成 #k-player-wrapper，
   // 所以尺寸要给到 wrapper 上（站点播放器同款 16/9）
   #k-player-wrapper {
