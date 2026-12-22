@@ -1,6 +1,6 @@
 import { KPlayer } from '../../player'
 import { createKPlayer } from '../common/createKPlayer'
-import { queryDom } from '../../utils/queryDom'
+import { sleep } from '../../utils/sleep'
 import { local } from '../../utils/storage'
 import { defineSubscribe } from '../common/defineSubscribe'
 import { createSubscriptionView } from '../common/subscriptionSchedule'
@@ -21,6 +21,10 @@ let stopObserveSubscribeBtnMount: (() => void) | undefined
 let stopSyncSubscribedList: (() => void) | undefined
 
 const SUBSCRIPTION_VIEW_KEY = 'cycanime-subscription-view'
+/** 从站点历史页跳转过来时暂存的断点，播放页消费一次后清除 */
+const SITE_HISTORY_SEEK_KEY = 'cycanime-site-history-seek'
+/** 暂存断点的有效期，避免过期数据影响后续正常播放 */
+const SITE_HISTORY_SEEK_TTL = 10 * 60 * 1000
 const DEFAULT_ACCOUNT = {
   username: 'ironuserscripts',
   password: 'U5PXEp.vc.LTj3',
@@ -352,6 +356,11 @@ export function runInTop() {
   }
 }
 
+/** 历史页执行：拦截「继续播放」点击，暂存断点供播放页消费 */
+export function runInHistory() {
+  return interceptHistoryContinueClick()
+}
+
 export function runInHome() {
   subscribe.renderSubscribedAnimes()
   return () => {
@@ -379,7 +388,17 @@ function mountParser() {
 }
 
 function cleanupInjectedPlayer() {
-  document.querySelector(PLAYER_SELECTOR)?.remove()
+  document.querySelectorAll(PLAYER_SELECTOR).forEach((el) => el.remove())
+}
+
+function getPlayContainer(): Element | undefined {
+  // 站点播放器容器可能在 React 重渲染时被整体替换，
+  // 每次都重新解析最新节点，避免把播放器挂到已经脱离文档的旧容器上
+  const containers = document.querySelectorAll('.relative.aspect-video')
+  for (let i = containers.length - 1; i >= 0; i--) {
+    if (document.contains(containers[i])) return containers[i]
+  }
+  return undefined
 }
 
 function setViewportScrollLocked(locked: boolean) {
@@ -398,6 +417,84 @@ function destroyPlayer() {
 
 function isPlayPage() {
   return PLAY_PATH_RE.test(window.location.pathname)
+}
+
+/**
+ * 拦截站点历史页「继续播放」按钮的点击。
+ * 站点跳转的 URL 不携带进度，这里在导航发生前把站点历史记录里的进度
+ * 暂存到本地，播放页加载后以它为准 seek，并清除脚本自身的断点记录，
+ * 避免两套断点互相覆盖。
+ */
+function interceptHistoryContinueClick(): Dispose {
+  const onClick = async (event: MouseEvent) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const button = target.closest('button')
+    if (!button || !button.textContent?.includes('继续播放')) return
+
+    const article = button.closest('article')
+    if (!article) return
+
+    // 跳转目标由站点解析历史记录后通过 React Router 导航，DOM 里没有链接。
+    // 番剧 id 取卡片里的详情链接，集数和进度从卡片正文文本解析
+    const hrefMatch = article
+      .querySelector<HTMLAnchorElement>('a[href^="/anime/"]')
+      ?.getAttribute('href')
+      ?.match(/\/anime\/(\d+)/)
+    if (!hrefMatch) return
+
+    // 小按钮没有 aria-label，集数从卡片正文的「第x集」文本解析
+    const episodeMatch = article.textContent!.match(/第\s*0*(\d{1,4})\s*[集话]/)
+    if (!episodeMatch) return
+
+    const progressMatch = article?.textContent?.match(
+      /(\d{1,2}:\d{2}(?::\d{2})?)\s*\/\s*\d{1,2}:\d{2}/
+    )
+    if (!progressMatch) return
+
+    const parts = progressMatch[1].split(':')
+    const time = parts.map((n) => +n).reduce((acc, n) => acc * 60 + n, 0)
+    if (time <= 0) return
+
+    local.setItem(SITE_HISTORY_SEEK_KEY, {
+      animeId: +hrefMatch[1],
+      episodeIndex: +episodeMatch[1] - 1,
+      time,
+      createdAt: Date.now(),
+    })
+  }
+
+  // 捕获阶段监听，先于站点自身的导航逻辑执行
+  document.addEventListener('click', onClick, true)
+  return () => document.removeEventListener('click', onClick, true)
+}
+
+/**
+ * 读取并消费站点历史跳转暂存的断点。
+ * 只有 animeId + episodeIndex 与当前页面一致、且未过期时才返回，
+ * 读取后立即清除，保证只生效一次，不会和脚本自身的断点续播冲突。
+ */
+function consumeSiteHistorySeek(): number | undefined {
+  const seek = local.getItem<{
+    animeId: number
+    episodeIndex: number
+    time: number
+    createdAt: number
+  }>(SITE_HISTORY_SEEK_KEY)
+  local.removeItem(SITE_HISTORY_SEEK_KEY)
+
+  if (!seek) return
+  if (Date.now() - seek.createdAt > SITE_HISTORY_SEEK_TTL) return
+
+  try {
+    const { animeId, episodeIndex } = parsePageId()
+    if (animeId !== seek.animeId || episodeIndex !== seek.episodeIndex) {
+      return
+    }
+  } catch (error) {
+    return
+  }
+  return seek.time
 }
 
 const ORIGIN_VIDEO_SELECTOR = '.art-video-player video'
@@ -666,6 +763,12 @@ function parsePageId() {
   }
 }
 
+/** 当前 URL 对应的页面标识，用于识别 SPA 路由是否发生了切换 */
+function getPlayPageKey() {
+  const { animeId, episodeIndex } = parsePageId()
+  return `${animeId}:${episodeIndex}`
+}
+
 /**
  * 把播放进度上报到站点历史记录接口（时间单位 ms）。
  * timeupdate 内做 3s 节流，播放/暂停/拖动进度时立即上报一次；
@@ -708,7 +811,12 @@ async function initPlayer(
 
   if (player) return player
 
-  const container = await queryDom('.relative.aspect-video')
+  let container: Element | undefined
+  while (!container) {
+    container = getPlayContainer()
+    if (!container) await sleep(100)
+    if (isDisposed()) return
+  }
   if (isDisposed()) return
 
   cleanupInjectedPlayer()
@@ -745,11 +853,24 @@ async function initPlayer(
   // 每次创建播放器都重新绑定，监听随 plyr.destroy() 自动清理
   bindHistoryReport(player)
 
+  // 从站点历史页跳转过来时，以站点历史的进度为准：
+  // 直接覆盖脚本自身缓存的断点，后续 canplay 的断点续播会 seek 到这个位置，
+  // 避免脚本旧断点和站点历史记录互相冲突
+  const siteHistoryTime = consumeSiteHistorySeek()
+  if (siteHistoryTime !== undefined) {
+    player.setCurrentTimeLog(siteHistoryTime)
+  }
+
   return player
 }
 
 async function parser(isDisposed: () => boolean) {
   let sections = currentSections
+  // 站点 SPA 跳转后会在一段时间内连续触发多次路由变化，
+  // 只处理最终稳定下来的那次，避免中间态把播放器挂载后又拆掉
+  const pageKey = getPlayPageKey()
+  await sleep(300)
+  if (isDisposed() || getPlayPageKey() !== pageKey) return
 
   const startPlay = async (diff: number) => {
     if (isDisposed()) return
