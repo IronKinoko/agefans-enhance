@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.62.9
+// @version      1.63.0
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.62.9</td></tr>
+      <tr><td>脚本版本</td><td>1.63.0</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.62.9
+脚本版本: 1.63.0
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -7984,10 +7984,15 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	let currentParserSession = 0;
 	let player$1;
 	let startPlayHandler;
+	let currentSections = [];
 	let stopObserveSubscribedListMount;
 	let stopObserveSubscribeBtnMount;
 	let stopSyncSubscribedList;
 	const SUBSCRIPTION_VIEW_KEY$1 = "cycanime-subscription-view";
+	/** 从站点历史页跳转过来时暂存的断点，播放页消费一次后清除 */
+	const SITE_HISTORY_SEEK_KEY = "cycanime-site-history-seek";
+	/** 暂存断点的有效期，避免过期数据影响后续正常播放 */
+	const SITE_HISTORY_SEEK_TTL = 600 * 1e3;
 	const DEFAULT_ACCOUNT = {
 		username: "ironuserscripts",
 		password: "U5PXEp.vc.LTj3"
@@ -8224,6 +8229,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			disposeList.forEach((dispose) => dispose());
 		};
 	}
+	/** 历史页执行：拦截「继续播放」点击，暂存断点供播放页消费 */
+	function runInHistory() {
+		return interceptHistoryContinueClick();
+	}
 	function runInHome$1() {
 		subscribe.renderSubscribedAnimes();
 		return () => {
@@ -8243,8 +8252,15 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		};
 	}
 	function cleanupInjectedPlayer() {
-		var _document$querySelect;
-		(_document$querySelect = document.querySelector(PLAYER_SELECTOR)) === null || _document$querySelect === void 0 || _document$querySelect.remove();
+		document.querySelectorAll(PLAYER_SELECTOR).forEach((el) => el.remove());
+	}
+	function getPlayContainer() {
+		const containers = document.querySelectorAll(".relative.aspect-video");
+		for (let i = containers.length - 1; i >= 0; i--) if (document.contains(containers[i])) return containers[i];
+	}
+	function setViewportScrollLocked(locked) {
+		document.documentElement.style.overflow = locked ? "hidden" : "";
+		document.documentElement.style.scrollbarGutter = locked ? "auto" : "";
 	}
 	function destroyPlayer$1() {
 		startPlayHandler = void 0;
@@ -8252,9 +8268,61 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		player$1 = void 0;
 		cleanupInjectedPlayer();
 		document.body.classList.remove("widescreen");
+		setViewportScrollLocked(false);
 	}
 	function isPlayPage$1() {
 		return PLAY_PATH_RE$1.test(window.location.pathname);
+	}
+	/**
+	* 拦截站点历史页「继续播放」按钮的点击。
+	* 站点跳转的 URL 不携带进度，这里在导航发生前把站点历史记录里的进度
+	* 暂存到本地，播放页加载后以它为准 seek，并清除脚本自身的断点记录，
+	* 避免两套断点互相覆盖。
+	*/
+	function interceptHistoryContinueClick() {
+		const onClick = async (event) => {
+			var _button$textContent, _article$querySelecto, _article$textContent;
+			const target = event.target;
+			if (!(target instanceof Element)) return;
+			const button = target.closest("button");
+			if (!button || !((_button$textContent = button.textContent) === null || _button$textContent === void 0 ? void 0 : _button$textContent.includes("继续播放"))) return;
+			const article = button.closest("article");
+			if (!article) return;
+			const hrefMatch = (_article$querySelecto = article.querySelector("a[href^=\"/anime/\"]")) === null || _article$querySelecto === void 0 || (_article$querySelecto = _article$querySelecto.getAttribute("href")) === null || _article$querySelecto === void 0 ? void 0 : _article$querySelecto.match(/\/anime\/(\d+)/);
+			if (!hrefMatch) return;
+			const episodeMatch = article.textContent.match(/第\s*0*(\d{1,4})\s*[集话]/);
+			if (!episodeMatch) return;
+			const progressMatch = article === null || article === void 0 || (_article$textContent = article.textContent) === null || _article$textContent === void 0 ? void 0 : _article$textContent.match(/(\d{1,2}:\d{2}(?::\d{2})?)\s*\/\s*\d{1,2}:\d{2}/);
+			if (!progressMatch) return;
+			const time = progressMatch[1].split(":").map((n) => +n).reduce((acc, n) => acc * 60 + n, 0);
+			if (time <= 0) return;
+			local.setItem(SITE_HISTORY_SEEK_KEY, {
+				animeId: +hrefMatch[1],
+				episodeIndex: +episodeMatch[1] - 1,
+				time,
+				createdAt: Date.now()
+			});
+		};
+		document.addEventListener("click", onClick, true);
+		return () => document.removeEventListener("click", onClick, true);
+	}
+	/**
+	* 读取并消费站点历史跳转暂存的断点。
+	* 只有 animeId + episodeIndex 与当前页面一致、且未过期时才返回，
+	* 读取后立即清除，保证只生效一次，不会和脚本自身的断点续播冲突。
+	*/
+	function consumeSiteHistorySeek() {
+		const seek = local.getItem(SITE_HISTORY_SEEK_KEY);
+		local.removeItem(SITE_HISTORY_SEEK_KEY);
+		if (!seek) return;
+		if (Date.now() - seek.createdAt > SITE_HISTORY_SEEK_TTL) return;
+		try {
+			const { animeId, episodeIndex } = parsePageId();
+			if (animeId !== seek.animeId || episodeIndex !== seek.episodeIndex) return;
+		} catch (error) {
+			return;
+		}
+		return seek.time;
 	}
 	const ORIGIN_VIDEO_SELECTOR = ".art-video-player video";
 	function takeOverOriginPlayer() {
@@ -8320,7 +8388,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		getAuthToken: () => {
 			const userAuth = local.getItem(USER_AUTH_KEY);
 			if (userAuth === null || userAuth === void 0 ? void 0 : userAuth.token) try {
-				if (decodeJWT(userAuth.token).username !== DEFAULT_ACCOUNT.username) return userAuth.token;
+				if (decodeJWT(userAuth.token).username !== DEFAULT_ACCOUNT.username || false) return userAuth.token;
 				local.removeItem(USER_AUTH_KEY);
 			} catch (error) {}
 			const userscriptsAuth = local.getItem(USERSCRIPTS_AUTH_KEY);
@@ -8384,6 +8452,21 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			const data = await request(`/api/v2/sections/${episodeId}/play-url`, { auth: true });
 			if (!data.url) throw new ApiError("获取播放地址失败");
 			return data;
+		},
+		reportHistory: async (sectionId, progress, duration) => {
+			const userAuth = local.getItem(USER_AUTH_KEY);
+			if (!(userAuth === null || userAuth === void 0 ? void 0 : userAuth.token)) return;
+			try {
+				await fetchJSON("/api/user/histories/report", {
+					method: "POST",
+					body: JSON.stringify({
+						section_id: sectionId,
+						progress: Math.floor(progress),
+						duration: Math.floor(duration)
+					}),
+					headers: { "content-type": "application/json" }
+				});
+			} catch (error) {}
 		}
 	};
 	function parsePageId() {
@@ -8394,10 +8477,47 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			episodeIndex: +match[2] - 1
 		};
 	}
+	/** 当前 URL 对应的页面标识，用于识别 SPA 路由是否发生了切换 */
+	function getPlayPageKey() {
+		const { animeId, episodeIndex } = parsePageId();
+		return `${animeId}:${episodeIndex}`;
+	}
+	/**
+	* 把播放进度上报到站点历史记录接口（时间单位 ms）。
+	* timeupdate 内做 3s 节流，播放/暂停/拖动进度时立即上报一次；
+	* sectionId 每次实时从当前 URL + 已加载的集数列表解析，SPA 切集后自动跟随。
+	*/
+	function bindHistoryReport(player) {
+		let lastReportAt = 0;
+		const report = (force = false) => {
+			const now = Date.now();
+			if (!force && now - lastReportAt < 3e3) return;
+			lastReportAt = now;
+			const section = currentSections[parseEpisodeIndex()];
+			if (!(section === null || section === void 0 ? void 0 : section.id)) return;
+			const duration = player.plyr.duration * 1e3;
+			const progress = player.currentTime * 1e3;
+			if (!Number.isFinite(duration) || duration <= 0) return;
+			API.reportHistory(section.id, progress, duration);
+		};
+		player.on("timeupdate", () => report());
+		player.on("playing", () => report(true));
+		player.on("pause", () => report(true));
+		player.on("seeked", () => report(true));
+	}
+	function parseEpisodeIndex() {
+		const match = window.location.pathname.match(/\/play\/(\d+)/);
+		return match ? +match[1] - 1 : -1;
+	}
 	async function initPlayer(isDisposed, onSwitchEpisode) {
 		startPlayHandler = onSwitchEpisode;
 		if (player$1) return player$1;
-		const container = await queryDom(".relative.aspect-video");
+		let container;
+		while (!container) {
+			container = getPlayContainer();
+			if (!container) await sleep(100);
+			if (isDisposed()) return;
+		}
 		if (isDisposed()) return;
 		cleanupInjectedPlayer();
 		const playerRoot = document.createElement("div");
@@ -8410,18 +8530,28 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		});
 		player$1.on("enterwidescreen", () => {
 			document.body.classList.add("widescreen");
-			document.documentElement.style.overflow = "hidden";
-			document.documentElement.style.scrollbarGutter = "auto";
+			setViewportScrollLocked(true);
 		});
 		player$1.on("exitwidescreen", () => {
 			document.body.classList.remove("widescreen");
-			document.documentElement.style.overflow = "";
-			document.documentElement.style.scrollbarGutter = "";
+			if (!(player$1 === null || player$1 === void 0 ? void 0 : player$1.plyr.fullscreen.active)) setViewportScrollLocked(false);
 		});
+		player$1.on("enterfullscreen", () => {
+			setViewportScrollLocked(true);
+		});
+		player$1.on("exitfullscreen", () => {
+			if (!(player$1 === null || player$1 === void 0 ? void 0 : player$1.isWideScreen)) setViewportScrollLocked(false);
+		});
+		bindHistoryReport(player$1);
+		const siteHistoryTime = consumeSiteHistorySeek();
+		if (siteHistoryTime !== void 0) player$1.setCurrentTimeLog(siteHistoryTime);
 		return player$1;
 	}
 	async function parser(isDisposed) {
-		let sections = [];
+		let sections = currentSections;
+		const pageKey = getPlayPageKey();
+		await sleep(300);
+		if (isDisposed() || getPlayPageKey() !== pageKey) return;
 		const startPlay = async (diff) => {
 			if (isDisposed()) return;
 			const { episodeIndex } = parsePageId();
@@ -8451,7 +8581,9 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			player$1 = nextPlayer;
 			if (!player$1) return;
 			const { animeId } = parsePageId();
-			sections = await API.getSctions(animeId);
+			currentSections = [];
+			currentSections = await API.getSctions(animeId);
+			sections = currentSections;
 			if (isDisposed()) return;
 			await startPlay(0);
 		} catch (error) {
@@ -8474,6 +8606,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			{
 				test: /^\/(\?.*)?$/,
 				run: runInHome$1
+			},
+			{
+				test: /^\/history\/?$/,
+				run: runInHistory
 			},
 			{
 				test: /anime\/\d+\/play/,
@@ -9123,6 +9259,34 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	let modernPlaySource = "";
 	let modernPlayAnimeId = "";
 	let modernSourceRequestId = 0;
+	let nativeShortcutGuardInstalled = false;
+	/**
+	* 站点 PlayerPage 会在拿到视频地址后于 window 捕获阶段注册快捷键，
+	* 并通过 e.stopPropagation() 阻止冒泡但不会阻止同层监听器执行。
+	* 其中 F 键会按 .video-player 是否全屏来切换，与 KPlayer 的 .plyr 全屏冲突。
+	* 需要在站点注册之前（setup 阶段）抢先挂捕获监听，拦截已被 KPlayer
+	* 接管的快捷键并直接交给 KPlayer，用 stopImmediatePropagation() 阻止
+	* 站点监听器和 KPlayer 自身监听器的重复执行。
+	*/
+	function installNativeShortcutGuard() {
+		if (nativeShortcutGuardInstalled) return;
+		nativeShortcutGuardInstalled = true;
+		const handleKeyEvent = (e) => {
+			var _modernPlayPlayer$$wr;
+			if (!modernPlayPlayer || !((_modernPlayPlayer$$wr = modernPlayPlayer.$wrapper[0]) === null || _modernPlayPlayer$$wr === void 0 ? void 0 : _modernPlayPlayer$$wr.isConnected)) return;
+			if (e.isComposing) return;
+			const active = document.activeElement;
+			if (active instanceof HTMLElement && (/^(input|textarea|select)$/i.test(active.tagName) || active.isContentEditable)) return;
+			const command = Shortcuts.keyBindings.getCommand(normalizeKeyEvent(e));
+			if (!command || command === Shortcuts.Commands.internal) return;
+			if (command === Shortcuts.Commands.Escape && document.querySelector(".k-modal")) return;
+			e.preventDefault();
+			e.stopImmediatePropagation();
+			modernPlayPlayer.shortcuts.invoke(command, e);
+		};
+		window.addEventListener("keydown", handleKeyEvent, { capture: true });
+		window.addEventListener("keyup", handleKeyEvent, { capture: true });
+	}
 	function getGirigiriDetail(id) {
 		let request = girigiriDetailCache.get(id);
 		if (!request) {
@@ -9275,12 +9439,12 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			return ((_window$location$path4 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path4 === void 0 ? void 0 : _window$location$path4[1]) === id;
 		};
 		const mountPlayerAsync = async () => {
-			var _modernPlayPlayer$$wr, _nativeVideo$querySel;
+			var _modernPlayPlayer$$wr2, _nativeVideo$querySel;
 			if (!isSamePlayPage()) return;
 			const container = document.querySelector(".video-player");
 			if (!container) return;
 			if (modernPlayAnimeId && modernPlayAnimeId !== id) releaseModernPlayer();
-			if (modernPlayPlayer && !((_modernPlayPlayer$$wr = modernPlayPlayer.$wrapper[0]) === null || _modernPlayPlayer$$wr === void 0 ? void 0 : _modernPlayPlayer$$wr.isConnected)) releaseModernPlayer();
+			if (modernPlayPlayer && !((_modernPlayPlayer$$wr2 = modernPlayPlayer.$wrapper[0]) === null || _modernPlayPlayer$$wr2 === void 0 ? void 0 : _modernPlayPlayer$$wr2.isConnected)) releaseModernPlayer();
 			const nativeVideo = container.querySelector("video:not(#k-player):not([data-k-native-placeholder])");
 			let source = (nativeVideo === null || nativeVideo === void 0 || (_nativeVideo$querySel = nativeVideo.querySelector("source[src]")) === null || _nativeVideo$querySel === void 0 ? void 0 : _nativeVideo$querySel.src) || ((nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src.startsWith("blob:")) ? "" : nativeVideo === null || nativeVideo === void 0 ? void 0 : nativeVideo.src);
 			const requestId = ++modernSourceRequestId;
@@ -9597,6 +9761,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				test: "*",
 				setup: () => {
 					$("body").addClass("girigirilove");
+					installNativeShortcutGuard();
 					migrateLegacySubscriptions();
 				}
 			},
