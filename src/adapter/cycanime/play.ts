@@ -15,6 +15,7 @@ const PLAY_PATH_RE = /\/anime\/\d+\/play\/\d+/
 let currentParserSession = 0
 let player: KPlayer | undefined
 let startPlayHandler: ((diff: number) => void) | undefined
+let currentSections: { id: number; title: string }[] = []
 let stopObserveSubscribedListMount: (() => void) | undefined
 let stopObserveSubscribeBtnMount: (() => void) | undefined
 let stopSyncSubscribedList: (() => void) | undefined
@@ -493,7 +494,10 @@ const API = {
       try {
         // 如果当前登录的账号是 ironuserscripts，则清除本地存储的登录信息，避免影响用户正常使用
         const payload = decodeJWT(userAuth.token)
-        if (payload.username !== DEFAULT_ACCOUNT.username) {
+        if (
+          payload.username !== DEFAULT_ACCOUNT.username ||
+          process.env.NODE_ENV === 'development'
+        ) {
           return userAuth.token
         }
         local.removeItem(USER_AUTH_KEY)
@@ -628,6 +632,28 @@ const API = {
     }
     return data
   },
+  // 仅在用户本人已登录时上报播放进度，脚本默认账号（ironuserscripts）不上报
+  reportHistory: async (
+    sectionId: number,
+    progress: number,
+    duration: number
+  ) => {
+    const userAuth = local.getItem<Auth>(USER_AUTH_KEY)
+    if (!userAuth?.token) return
+    try {
+      await fetchJSON('/api/user/histories/report', {
+        method: 'POST',
+        body: JSON.stringify({
+          section_id: sectionId,
+          progress: Math.floor(progress),
+          duration: Math.floor(duration),
+        }),
+        headers: { 'content-type': 'application/json' },
+      })
+    } catch (error) {
+      // 上报失败静默忽略，不影响播放
+    }
+  },
 }
 
 function parsePageId() {
@@ -638,6 +664,40 @@ function parsePageId() {
     animeId: +match[1],
     episodeIndex: +match[2] - 1,
   }
+}
+
+/**
+ * 把播放进度上报到站点历史记录接口（时间单位 ms）。
+ * timeupdate 内做 3s 节流，播放/暂停/拖动进度时立即上报一次；
+ * sectionId 每次实时从当前 URL + 已加载的集数列表解析，SPA 切集后自动跟随。
+ */
+function bindHistoryReport(player: KPlayer) {
+  let lastReportAt = 0
+  const report = (force = false) => {
+    const now = Date.now()
+    if (!force && now - lastReportAt < 3000) return
+    lastReportAt = now
+
+    // 集数列表未加载完成或正在重新拉取时跳过，避免把旧列表的 sectionId 配给新集数
+    const section = currentSections[parseEpisodeIndex()]
+    if (!section?.id) return
+
+    const duration = player.plyr.duration * 1000
+    const progress = player.currentTime * 1000
+    if (!Number.isFinite(duration) || duration <= 0) return
+    API.reportHistory(section.id, progress, duration)
+  }
+
+  player.on('timeupdate', () => report())
+  // 播放/暂停/拖动进度需要立即上报，绕过 3s 节流窗口
+  player.on('playing', () => report(true))
+  player.on('pause', () => report(true))
+  player.on('seeked', () => report(true))
+}
+
+function parseEpisodeIndex() {
+  const match = window.location.pathname.match(/\/play\/(\d+)/)
+  return match ? +match[1] - 1 : -1
 }
 
 async function initPlayer(
@@ -682,11 +742,14 @@ async function initPlayer(
     }
   })
 
+  // 每次创建播放器都重新绑定，监听随 plyr.destroy() 自动清理
+  bindHistoryReport(player)
+
   return player
 }
 
 async function parser(isDisposed: () => boolean) {
-  let sections: { id: number; title: string }[] = []
+  let sections = currentSections
 
   const startPlay = async (diff: number) => {
     if (isDisposed()) return
@@ -728,7 +791,10 @@ async function parser(isDisposed: () => boolean) {
     if (!player) return
 
     const { animeId } = parsePageId()
-    sections = await API.getSctions(animeId)
+    // 切集后重新拉取列表期间先清空，上报逻辑会因取不到 section 而跳过
+    currentSections = []
+    currentSections = await API.getSctions(animeId)
+    sections = currentSections
     if (isDisposed()) return
 
     await startPlay(0)
