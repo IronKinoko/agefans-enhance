@@ -381,12 +381,18 @@ function cleanupInjectedPlayer() {
   document.querySelector(PLAYER_SELECTOR)?.remove()
 }
 
+function setViewportScrollLocked(locked: boolean) {
+  document.documentElement.style.overflow = locked ? 'hidden' : ''
+  document.documentElement.style.scrollbarGutter = locked ? 'auto' : ''
+}
+
 function destroyPlayer() {
   startPlayHandler = undefined
   player?.destroy()
   player = undefined
   cleanupInjectedPlayer()
   document.body.classList.remove('widescreen')
+  setViewportScrollLocked(false)
 }
 
 function isPlayPage() {
@@ -659,13 +665,21 @@ async function initPlayer(
 
   player.on('enterwidescreen', () => {
     document.body.classList.add('widescreen')
-    document.documentElement.style.overflow = 'hidden'
-    document.documentElement.style.scrollbarGutter = 'auto'
+    setViewportScrollLocked(true)
   })
   player.on('exitwidescreen', () => {
     document.body.classList.remove('widescreen')
-    document.documentElement.style.overflow = ''
-    document.documentElement.style.scrollbarGutter = ''
+    if (!player?.plyr.fullscreen.active) {
+      setViewportScrollLocked(false)
+    }
+  })
+  player.on('enterfullscreen', () => {
+    setViewportScrollLocked(true)
+  })
+  player.on('exitfullscreen', () => {
+    if (!player?.isWideScreen) {
+      setViewportScrollLocked(false)
+    }
   })
 
   return player
