@@ -1,6 +1,8 @@
 import { concurrency } from '../../utils/concurrency'
 import { gm } from '../../utils/storage'
 import { createKPlayer } from '../common/createKPlayer'
+import { Shortcuts } from '../../player/plugins/shortcuts'
+import { normalizeKeyEvent } from '../../player/plugins/shortcuts/utils'
 import { defineIframePlayer } from '../common/defineIframePlayer'
 import { SubscriptionManager } from '../common/subscribe'
 import { createSubscriptionView } from '../common/subscriptionSchedule'
@@ -20,6 +22,49 @@ let modernPlayContainer: HTMLElement | undefined
 let modernPlaySource = ''
 let modernPlayAnimeId = ''
 let modernSourceRequestId = 0
+let nativeShortcutGuardInstalled = false
+
+/**
+ * 站点 PlayerPage 会在拿到视频地址后于 window 捕获阶段注册快捷键，
+ * 并通过 e.stopPropagation() 阻止冒泡但不会阻止同层监听器执行。
+ * 其中 F 键会按 .video-player 是否全屏来切换，与 KPlayer 的 .plyr 全屏冲突。
+ * 需要在站点注册之前（setup 阶段）抢先挂捕获监听，拦截已被 KPlayer
+ * 接管的快捷键并直接交给 KPlayer，用 stopImmediatePropagation() 阻止
+ * 站点监听器和 KPlayer 自身监听器的重复执行。
+ */
+export function installNativeShortcutGuard() {
+  if (nativeShortcutGuardInstalled) return
+  nativeShortcutGuardInstalled = true
+
+  const handleKeyEvent = (e: KeyboardEvent) => {
+    if (!modernPlayPlayer || !modernPlayPlayer.$wrapper[0]?.isConnected) return
+    if (e.isComposing) return
+    const active = document.activeElement
+    if (
+      active instanceof HTMLElement &&
+      (/^(input|textarea|select)$/i.test(active.tagName) ||
+        active.isContentEditable)
+    ) {
+      return
+    }
+
+    const command = Shortcuts.keyBindings.getCommand(normalizeKeyEvent(e))
+    if (!command || command === Shortcuts.Commands.internal) return
+    if (
+      command === Shortcuts.Commands.Escape &&
+      document.querySelector('.k-modal')
+    ) {
+      return
+    }
+
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    modernPlayPlayer.shortcuts.invoke(command, e)
+  }
+
+  window.addEventListener('keydown', handleKeyEvent, { capture: true })
+  window.addEventListener('keyup', handleKeyEvent, { capture: true })
+}
 
 function getGirigiriDetail(id: string) {
   let request = girigiriDetailCache.get(id)

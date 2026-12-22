@@ -1,6 +1,7 @@
 import { runtime } from '../../runtime'
 import {
   getModernCurrentEpisodeTitle,
+  installNativeShortcutGuard,
   migrateLegacySubscriptions,
   runInDetail,
   runInHome,
@@ -16,6 +17,7 @@ runtime.register({
       test: '*',
       setup: () => {
         $('body').addClass('girigirilove')
+        installNativeShortcutGuard()
         migrateLegacySubscriptions()
       },
     },
