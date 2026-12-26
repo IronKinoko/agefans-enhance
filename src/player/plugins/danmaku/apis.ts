@@ -4,15 +4,11 @@ import { Comment, RawComments } from './types'
 import { convert32ToHex } from './utils'
 
 // https://api.dandanplay.net/swagger/index.html
-
-const KEY =
-  'eyJYLUFwcElkIjoiaHZmNnB6dnhjbSIsIlgtQXBwU2VjcmV0IjoiSVpoY1VJYWtveEZhSzl4QkJESjlCczFPVTJzNGtLNXQifQ=='
-const headers = JSON.parse(atob(KEY))
-
-const baseURL = 'https://api.dandanplay.net'
+// 所有请求经由自建缓存代理（danmaku-worker/），AppId/AppSecret 与每日额度在服务端统一管理。
+const WORKER_BASE = 'https://agefans-ddp-danmaku.plana.love'
 
 const client = <T = unknown>(opts: RequestOptions) =>
-  request<T>({ ...opts, headers, url: baseURL + opts.url })
+  request<T>({ ...opts, url: WORKER_BASE + opts.url })
 
 type DDPResult<T> = {
   errorCode: number
@@ -20,10 +16,19 @@ type DDPResult<T> = {
   errorMessage: string
 } & T
 
+// 缓存统一在服务端（Worker KV）做，客户端只负责把失败响应转成异常
+async function requestDDP<T>(opts: RequestOptions): Promise<T> {
+  const res = await client<T>(opts)
+  if ((res as DDPResult<T>).success === false) {
+    throw new Error((res as DDPResult<T>).errorMessage)
+  }
+  return res
+}
+
 export async function getComments(
   episodeId: number | string
 ): Promise<Comment[]> {
-  const res = await client<RawComments>({
+  const res = await requestDDP<RawComments>({
     url: `/api/v2/comment/${episodeId}`,
     params: { chConvert: 1, withRelated: true },
   })
@@ -58,7 +63,7 @@ type DDPSearchAnimeResponse = DDPResult<{
 }>
 
 export async function queryAnimes(anime: string) {
-  const res = await client<DDPSearchAnimeResponse>({
+  const res = await requestDDP<DDPSearchAnimeResponse>({
     url: `/api/v2/search/anime`,
     params: { keyword: anime },
   })
@@ -89,16 +94,16 @@ type DDPBangumiResponse = DDPResult<{
 }>
 
 export const queryEpisodes = memoize(async function (animeId: string) {
-  const res = await client<DDPBangumiResponse>({
-    url: `/api/v2/bangumi/${animeId}`,
-  })
-
-  if (!res.success) {
+  try {
+    const res = await requestDDP<DDPBangumiResponse>({
+      url: `/api/v2/bangumi/${animeId}`,
+    })
+    return res.bangumi.episodes.map((o) => ({
+      id: o.episodeId,
+      name: o.episodeTitle,
+    }))
+  } catch (error) {
     setTimeout(() => queryEpisodes.cache.clear?.(), 100)
-    throw new Error(res.errorMessage)
+    throw error
   }
-  return res.bangumi.episodes.map((o) => ({
-    id: o.episodeId,
-    name: o.episodeTitle,
-  }))
 })

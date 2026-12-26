@@ -240,7 +240,15 @@ class DanmakuPlugin {
 
   loadEpisode = async (episodeId: string) => {
     this.stop()
-    this.state.comments = await getComments(episodeId)
+    try {
+      this.state.comments = await getComments(episodeId)
+    } catch (error: any) {
+      console.error(error)
+      this.messageLog('弹幕服务异常，' + error.message, {
+        detail: error.toString(),
+      })
+      return
+    }
     this.state.syncDiff = 0
     this.state.state = RunState.getComments
     this.start()

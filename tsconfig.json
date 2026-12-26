@@ -1,4 +1,5 @@
 {
+  "exclude": ["node_modules", "dist", "danmaku-worker"],
   "compilerOptions": {
     /* Visit https://aka.ms/tsconfig.json to read more about this file */
 
