@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.63.0
+// @version      1.64.0
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -37,7 +37,7 @@
 // @grant        GM_deleteValue
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
-// @connect      dandanplay.net
+// @connect      agefans-ddp-danmaku.plana.love
 // @license      MIT
 // @downloadURL  https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js
 // @updateURL    https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js
@@ -45,7 +45,7 @@
 /**
 * 权限声明:
 * 1. GM_xmlhttpRequest
-*    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 dandanplay.net 第三方域名
+*    脚本会请求有限的网络权限。仅用于访问弹幕查询功能需要链接到的 agefans-ddp-danmaku.plana.love 域名（自建缓存代理）
 *    你可以从 脚本编辑/设置/XHR安全 中管理网络权限
 *
 * 2. GM_getValue, GM_setValue
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.63.0</td></tr>
+      <tr><td>脚本版本</td><td>1.64.0</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.63.0
+脚本版本: 1.64.0
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -5051,14 +5051,15 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 	}
 	//#endregion
 	//#region src/player/plugins/danmaku/apis.ts
-	const headers = JSON.parse(atob("eyJYLUFwcElkIjoiaHZmNnB6dnhjbSIsIlgtQXBwU2VjcmV0IjoiSVpoY1VJYWtveEZhSzl4QkJESjlCczFPVTJzNGtLNXQifQ=="));
-	const baseURL = "https://api.dandanplay.net";
-	const client = (opts) => request$1(_objectSpread2(_objectSpread2({}, opts), {}, {
-		headers,
-		url: baseURL + opts.url
-	}));
+	const WORKER_BASE = "https://agefans-ddp-danmaku.plana.love";
+	const client = (opts) => request$1(_objectSpread2(_objectSpread2({}, opts), {}, { url: WORKER_BASE + opts.url }));
+	async function requestDDP(opts) {
+		const res = await client(opts);
+		if (res.success === false) throw new Error(res.errorMessage);
+		return res;
+	}
 	async function getComments(episodeId) {
-		return (await client({
+		return (await requestDDP({
 			url: `/api/v2/comment/${episodeId}`,
 			params: {
 				chConvert: 1,
@@ -5079,7 +5080,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		}).sort((a, b) => a.time - b.time);
 	}
 	async function queryAnimes(anime) {
-		const res = await client({
+		const res = await requestDDP({
 			url: `/api/v2/search/anime`,
 			params: { keyword: anime }
 		});
@@ -5094,18 +5095,18 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		}));
 	}
 	const queryEpisodes = memoize(async function(animeId) {
-		const res = await client({ url: `/api/v2/bangumi/${animeId}` });
-		if (!res.success) {
+		try {
+			return (await requestDDP({ url: `/api/v2/bangumi/${animeId}` })).bangumi.episodes.map((o) => ({
+				id: o.episodeId,
+				name: o.episodeTitle
+			}));
+		} catch (error) {
 			setTimeout(() => {
 				var _queryEpisodes$cache$, _queryEpisodes$cache;
 				return (_queryEpisodes$cache$ = (_queryEpisodes$cache = queryEpisodes.cache).clear) === null || _queryEpisodes$cache$ === void 0 ? void 0 : _queryEpisodes$cache$.call(_queryEpisodes$cache);
 			}, 100);
-			throw new Error(res.errorMessage);
+			throw error;
 		}
-		return res.bangumi.episodes.map((o) => ({
-			id: o.episodeId,
-			name: o.episodeTitle
-		}));
 	});
 	//#endregion
 	//#region src/player/plugins/danmaku/danmakuList.ts
@@ -5642,7 +5643,13 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			});
 			_defineProperty(this, "loadEpisode", async (episodeId) => {
 				_this.stop();
-				_this.state.comments = await getComments(episodeId);
+				try {
+					_this.state.comments = await getComments(episodeId);
+				} catch (error) {
+					console.error(error);
+					_this.messageLog("弹幕服务异常，" + error.message, { detail: error.toString() });
+					return;
+				}
 				_this.state.syncDiff = 0;
 				_this.state.state = 3;
 				_this.start();
