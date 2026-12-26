@@ -1,0 +1,4 @@
+# 本地开发用的 dandanplay 凭据，复制为 .dev.vars 并填入真实值（.dev.vars 已被 gitignore）
+# cf dev 会读取 .dev.vars 为 bindings.secret() 声明的变量提供本地值
+DDP_APP_ID=your-ddp-app-id
+DDP_APP_SECRET=your-ddp-app-secret

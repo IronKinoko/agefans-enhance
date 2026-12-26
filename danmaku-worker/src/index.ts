@@ -1,5 +1,5 @@
 export interface Env {
-  CACHE: KVNamespace
+  DB: D1Database
   AGEFANS_LIMITER: RateLimit
   DDP_APP_ID: string
   DDP_APP_SECRET: string
@@ -19,20 +19,51 @@ const json = (data: unknown, status = 200) =>
 const fail = (message: string, status: number) =>
   json({ errorCode: status, success: false, errorMessage: message }, status)
 
+const gzip = async (text: string): Promise<ArrayBuffer> => {
+  const cs = new CompressionStream('gzip')
+  const writer = cs.writable.getWriter()
+  writer.write(new TextEncoder().encode(text))
+  writer.close()
+  return new Response(cs.readable).arrayBuffer()
+}
+
+// D1 在不同运行时可能把 BLOB 返回为 ArrayBuffer / TypedArray / 普通数字数组，统一归一化为 Uint8Array
+const toBytes = (v: unknown): Uint8Array => {
+  if (v instanceof Uint8Array) return v
+  if (v instanceof ArrayBuffer) return new Uint8Array(v)
+  if (ArrayBuffer.isView(v))
+    return new Uint8Array(v.buffer, v.byteOffset, v.byteLength)
+  if (Array.isArray(v)) return new Uint8Array(v)
+  throw new TypeError(
+    `cache blob unexpected: ${Object.prototype.toString.call(v)}`
+  )
+}
+
+const gunzip = async (bytes: Uint8Array): Promise<string> => {
+  const ds = new DecompressionStream('gzip')
+  const writer = ds.writable.getWriter()
+  writer.write(bytes)
+  writer.close()
+  return new Response(ds.readable).text()
+}
+
 // 按 dandanplay 的功能组分别计数，与后台统计口径一一对应
+// D1 单写者原子 upsert：无竞态、无单 Key 限流，WHERE used < limit 保证不超发
 async function consumeQuota(env: Env, group: string): Promise<boolean> {
   // 按东八区切天，与 dandanplay 的计数口径对齐
   const today = new Date(Date.now() + 8 * 3600 * 1000)
     .toISOString()
     .slice(0, 10)
-  const key = `quota:${group}:${today}`
-  const used = Number(await env.CACHE.get(key)) || 0
   const limit = Number(env.DAILY_QUOTA) || 2300
-
-  if (used >= limit) return false
-
-  await env.CACHE.put(key, String(used + 1), { expirationTtl: 48 * 3600 })
-  return true
+  const row = await env.DB.prepare(
+    `INSERT INTO quota(grp, day, used) VALUES(?1, ?2, 1)
+       ON CONFLICT(grp, day) DO UPDATE SET used = used + 1
+       WHERE used < ?3
+       RETURNING used`
+  )
+    .bind(group, today, limit)
+    .first<{ used: number }>()
+  return row !== null
 }
 
 async function callDandanplay(
@@ -55,7 +86,21 @@ async function callDandanplay(
     },
   })
 
-  return json(await res.json())
+  const text = await res.text()
+  let data: unknown
+  try {
+    data = JSON.parse(text)
+  } catch {
+    // 上游返回非 JSON（网关错误页/空体），原样透传状态码与文本
+    return new Response(text, {
+      status: res.status,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'access-control-allow-origin': '*',
+      },
+    })
+  }
+  return json(data, res.status)
 }
 
 async function cached(
@@ -64,16 +109,28 @@ async function cached(
   ttl: number,
   load: () => Promise<Response>
 ) {
-  const hit = await env.CACHE.get(cacheKey, 'json')
-  if (hit !== null) return json(hit)
+  const now = Math.floor(Date.now() / 1000)
+  const row = await env.DB.prepare(
+    `SELECT value FROM cache WHERE key = ?1 AND expires_at > ?2`
+  )
+    .bind(cacheKey, now)
+    .first<{ value: ArrayBuffer }>()
+  if (row) return json(JSON.parse(await gunzip(toBytes(row.value))))
 
   const res = await load()
   if (res.status === 200) {
-    const body = (await res.clone().json()) as { success?: boolean }
-    if (body.success !== false) {
-      await env.CACHE.put(cacheKey, JSON.stringify(body), {
-        expirationTtl: ttl,
-      })
+    const text = await res.clone().text()
+    try {
+      const body = JSON.parse(text) as { success?: boolean }
+      if (body.success !== false) {
+        await env.DB.prepare(
+          `INSERT OR REPLACE INTO cache(key, value, expires_at) VALUES(?1, ?2, ?3)`
+        )
+          .bind(cacheKey, await gzip(text), now + ttl)
+          .run()
+      }
+    } catch {
+      // 200 但非 JSON 的响应不缓存
     }
   }
   return res
