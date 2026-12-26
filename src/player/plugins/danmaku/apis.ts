@@ -16,9 +16,13 @@ type DDPResult<T> = {
   errorMessage: string
 } & T
 
-// 缓存统一在服务端（Worker KV）做，客户端只负责把失败响应转成异常
+// 缓存统一在服务端（Worker）做，客户端只负责把失败响应转成异常
 async function requestDDP<T>(opts: RequestOptions): Promise<T> {
   const res = await client<T>(opts)
+  // Worker 崩溃/网关错误页等非 JSON 响应时 res 为 null 或原始文本，给出可读提示
+  if (!res || typeof res !== 'object') {
+    throw new Error('弹幕服务返回异常（非 JSON 响应）')
+  }
   if ((res as DDPResult<T>).success === false) {
     throw new Error((res as DDPResult<T>).errorMessage)
   }

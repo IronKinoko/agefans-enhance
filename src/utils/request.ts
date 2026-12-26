@@ -26,11 +26,13 @@ export function request<T = any>(opts: RequestOptions) {
       method: method || 'GET',
       responseType: 'json',
       headers: opts.headers,
+      timeout: 20000,
       onload: (res: any) => {
         console.log('[agefans-enhance]', res, res.response)
         resolve(res.response)
       },
       onerror: reject,
+      ontimeout: () => reject(new Error('请求超时')),
     })
   })
 }
