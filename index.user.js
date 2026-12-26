@@ -2,7 +2,7 @@
 // @name         agefans Enhance
 // @namespace    https://github.com/IronKinoko/agefans-enhance
 // @icon         https://www.age.tv/favicon.ico
-// @version      1.64.1
+// @version      1.64.2
 // @description  增强播放功能，实现自动换集、无缝换集、画中画、历史记录、断点续播、弹幕等功能。适配agefans、NT动漫、bimiacg、mutefun、次元城、稀饭动漫
 // @author       IronKinoko
 // @include      https://www.age.tv/*
@@ -3626,7 +3626,7 @@
 				content: `
     <table class="k-table">
       <tbody>
-      <tr><td>脚本版本</td><td>1.64.1</td></tr>
+      <tr><td>脚本版本</td><td>1.64.2</td></tr>
       <tr>
         <td>脚本作者</td>
         <td><a target="_blank" rel="noreferrer" href="https://github.com/IronKinoko">IronKinoko</a></td>
@@ -3752,7 +3752,7 @@ ${src}
 
 # 环境
 userAgent: ${navigator.userAgent}
-脚本版本: 1.64.1
+脚本版本: 1.64.2
 `;
 	//#endregion
 	//#region src/player/plugins/shortcuts/help/index.ts
@@ -8164,7 +8164,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 						title: sections[0].title,
 						url: `/anime/${animeId}/play/1`
 					};
-					const current = parseAnimeId() === id ? await getCurrentSubInfo() : defaultCurrent;
+					const current = PLAY_PATH_RE$1.test(window.location.pathname) ? await getCurrentSubInfo() : defaultCurrent;
 					sub = _objectSpread2({
 						id,
 						createdAt: Date.now(),
@@ -8206,22 +8206,15 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			renderSubscribeBtn: ($btn) => {
 				const $wrap = $("<div class=\"relative shrink-0 k-subscribe-btn-wrap\"></div>");
 				const mount = () => {
+					var _$follow$attr;
 					if (document.body.contains($wrap[0])) return;
 					$(".k-subscribe-btn-wrap").not($wrap).remove();
-					const $followWrap = $("button").filter((_, el) => $(el).text().trim().includes("追番")).first().parent();
-					if ($followWrap.length) $wrap.insertAfter($followWrap);
+					const $follow = $("button").filter((_, el) => $(el).text().trim().includes("追番")).first();
+					if (!$follow.length) return;
+					const neighborClass = ((_$follow$attr = $follow.attr("class")) !== null && _$follow$attr !== void 0 ? _$follow$attr : "").replace("bg-primary text-primary-foreground hover:bg-primary/90", "border border-input bg-background hover:bg-accent hover:text-accent-foreground");
+					$btn.attr("class", `k-subscribe-btn ${neighborClass}`);
+					$follow.parent().parent().append($wrap);
 				};
-				$btn.addClass([
-					"k-subscribe-btn",
-					"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md",
-					"font-medium transition-colors",
-					"focus-visible:outline-none focus-visible:ring-2",
-					"focus-visible:ring-ring focus-visible:ring-offset-2",
-					"focus-visible:ring-offset-background",
-					"disabled:pointer-events-none disabled:opacity-50",
-					"bg-secondary text-secondary-foreground hover:bg-secondary/80",
-					"py-2 h-9 px-3.5 text-xs"
-				].join(" "));
 				$wrap.append($btn);
 				mount();
 				stopObserveSubscribeBtnMount === null || stopObserveSubscribeBtnMount === void 0 || stopObserveSubscribeBtnMount();
@@ -8237,6 +8230,15 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			stopObserveSubscribeBtnMount = void 0;
 			$(".k-subscribe-btn-wrap").remove();
 			disposeList.forEach((dispose) => dispose());
+		};
+	}
+	/** 详情页执行：在「追番」按钮旁渲染订阅按钮 */
+	function runInDetail$1() {
+		subscribe.renderSubscribeBtn();
+		return () => {
+			stopObserveSubscribeBtnMount === null || stopObserveSubscribeBtnMount === void 0 || stopObserveSubscribeBtnMount();
+			stopObserveSubscribeBtnMount = void 0;
+			$(".k-subscribe-btn-wrap").remove();
 		};
 	}
 	/** 历史页执行：拦截「继续播放」点击，暂存断点供播放页消费 */
@@ -8620,6 +8622,10 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 			{
 				test: /^\/history\/?$/,
 				run: runInHistory
+			},
+			{
+				test: /^\/anime\/\d+\/?(?:\?.*)?$/,
+				run: runInDetail$1
 			},
 			{
 				test: /anime\/\d+\/play/,
@@ -9416,6 +9422,7 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		const id = (_window$location$path2 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path2 === void 0 ? void 0 : _window$location$path2[1];
 		if (!id) return;
 		const sm = SubscriptionManager.getInstance(STORAGE_KEY);
+		let stopSubscribeButton;
 		const syncCurrentEpisode = () => {
 			var _window$location$path3;
 			if (((_window$location$path3 = window.location.pathname.match(/^\/play\/(\d+)\/?$/)) === null || _window$location$path3 === void 0 ? void 0 : _window$location$path3[1]) !== id) return;
@@ -9518,9 +9525,20 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 				mountTask = void 0;
 			});
 		};
+		const mountSubscribeBtn = () => {
+			if (!isSamePlayPage()) return;
+			if (document.querySelector(".k-girigirilove-subscribe-btn")) return;
+			if (!Array.from(document.querySelectorAll("#main-content a, #main-content button")).find((el) => {
+				var _el$textContent;
+				return ((_el$textContent = el.textContent) === null || _el$textContent === void 0 ? void 0 : _el$textContent.trim()) === "追番";
+			})) return;
+			stopSubscribeButton === null || stopSubscribeButton === void 0 || stopSubscribeButton();
+			stopSubscribeButton = iframePlayer.subscribe.renderSubscribeBtn();
+		};
 		const observer = new MutationObserver(() => {
 			mountPlayer();
 			syncCurrentEpisode();
+			mountSubscribeBtn();
 		});
 		observer.observe(document.body, {
 			childList: true,
@@ -9531,8 +9549,13 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 		});
 		mountPlayer();
 		syncCurrentEpisode();
+		mountSubscribeBtn();
 		return () => {
+			var _document$querySelect;
 			observer.disconnect();
+			stopSubscribeButton === null || stopSubscribeButton === void 0 || stopSubscribeButton();
+			stopSubscribeButton = void 0;
+			(_document$querySelect = document.querySelector(".k-girigirilove-subscribe-btn")) === null || _document$querySelect === void 0 || _document$querySelect.remove();
 			if (isSamePlayPage()) {
 				modernSourceRequestId++;
 				return;
@@ -9749,8 +9772,20 @@ ${[...speedList].reverse().map((speed) => `<li class="k-menu-item k-speed-item" 
 					const $share = $(".detail-actions").first().children("button").filter((_, button) => $(button).text().trim() === "分享").first();
 					if (!$share.length) return;
 					replacedDetailShareButton = $share[0];
-					$btn.attr("class", (_$share$attr = $share.attr("class")) !== null && _$share$attr !== void 0 ? _$share$attr : "").attr("type", "button").addClass("k-girigirilove-subscribe-btn");
+					$btn.attr("class", (_$share$attr = $share.attr("class")) !== null && _$share$attr !== void 0 ? _$share$attr : "").attr("type", "button").addClass("k-girigirilove-subscribe-btn min-w-28");
 					$share.replaceWith($btn);
+					return;
+				}
+				if (/^\/play\/\d+\/?$/.test(window.location.pathname)) {
+					var _$follow$attr;
+					const follow = Array.from(document.querySelectorAll("#main-content a, #main-content button")).find((el) => {
+						var _el$textContent2;
+						return ((_el$textContent2 = el.textContent) === null || _el$textContent2 === void 0 ? void 0 : _el$textContent2.trim()) === "追番";
+					});
+					if (!follow) return;
+					const $follow = $(follow);
+					$btn.attr("class", (_$follow$attr = $follow.attr("class")) !== null && _$follow$attr !== void 0 ? _$follow$attr : "").attr("type", "button").addClass("k-girigirilove-subscribe-btn");
+					$follow.after($btn);
 					return;
 				}
 				$btn.addClass("cor5 r6");
