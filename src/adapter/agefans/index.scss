@@ -118,12 +118,6 @@
       aspect-ratio: 3 / 4;
       border-radius: 3px;
       background: rgb(255 255 255 / 5%);
-
-      &:hover,
-      &:focus-visible {
-        outline: 1px solid #fb7185;
-        outline-offset: 1px;
-      }
     }
 
     .k-schedule-details {

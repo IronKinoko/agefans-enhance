@@ -78,6 +78,16 @@
     }
   }
 
+  #subListContainer .k-schedule-item .k-unsubscribe-btn {
+    position: static;
+    transform: translateY(4px);
+  }
+
+  #subListContainer .k-schedule-item:hover .k-unsubscribe-btn,
+  #subListContainer .k-schedule-item:focus-within .k-unsubscribe-btn {
+    transform: none;
+  }
+
   [aria-label='广告'] {
     display: none !important;
   }

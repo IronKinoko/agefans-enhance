@@ -48,7 +48,10 @@
 
   .update-info {
     cursor: pointer;
-    margin-left: 16px;
+  }
+
+  #subListContainer > .section-heading {
+    padding-bottom: 12px;
   }
 
   .k-watch-row {
