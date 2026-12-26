@@ -1,3 +1,6 @@
+packages:
+  - danmaku-worker
+
 allowBuilds:
   '@parcel/watcher': false
   core-js: false

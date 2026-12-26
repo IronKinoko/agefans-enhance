@@ -10,7 +10,7 @@
 
 ```bash
 cd danmaku-worker
-npm install
+pnpm install
 
 # 1. 登录 Cloudflare
 npx cf auth login
@@ -20,13 +20,15 @@ npx cf auth login
 npx cf kv namespaces create --title CACHE
 
 # 3. 部署（首次），Worker 存在后才能配 secret
-npm run deploy
+pnpm run deploy
 
 # 4. 配置 dandanplay 凭证，配置后再部署一次生效
 npx cf workers secrets update DDP_APP_ID --worker agefans-danmaku --type secret_text --text <AppId>
 npx cf workers secrets update DDP_APP_SECRET --worker agefans-danmaku --type secret_text --text <AppSecret>
-npm run deploy
+pnpm run deploy
 ```
+
+注意：本目录是根 workspace 的成员（见根 `pnpm-workspace.yaml`），锁文件在仓库根目录。
 
 配置都在 `cloudflare.config.ts`：KV id、`DAILY_QUOTA`、IP 限流参数。客户端地址在 `src/player/plugins/danmaku/apis.ts` 的 `WORKER_BASE`，`meta.template` 里的 `@connect` 需同步。
 
