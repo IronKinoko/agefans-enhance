@@ -246,6 +246,7 @@ export function runInModernPlay() {
   if (!id) return
 
   const sm = SubscriptionManager.getInstance(STORAGE_KEY)
+  let stopSubscribeButton: (() => void) | undefined
 
   const syncCurrentEpisode = () => {
     if (window.location.pathname.match(/^\/play\/(\d+)\/?$/)?.[1] !== id) return
@@ -380,9 +381,23 @@ export function runInModernPlay() {
     })
   }
 
+  const mountSubscribeBtn = () => {
+    if (!isSamePlayPage()) return
+    if (document.querySelector('.k-girigirilove-subscribe-btn')) return
+
+    const follow = Array.from(
+      document.querySelectorAll('#main-content a, #main-content button')
+    ).find((el) => el.textContent?.trim() === '追番')
+    if (!follow) return
+
+    stopSubscribeButton?.()
+    stopSubscribeButton = iframePlayer.subscribe.renderSubscribeBtn()
+  }
+
   const observer = new MutationObserver(() => {
     mountPlayer()
     syncCurrentEpisode()
+    mountSubscribeBtn()
   })
   observer.observe(document.body, {
     childList: true,
@@ -393,9 +408,13 @@ export function runInModernPlay() {
   })
   mountPlayer()
   syncCurrentEpisode()
+  mountSubscribeBtn()
 
   return () => {
     observer.disconnect()
+    stopSubscribeButton?.()
+    stopSubscribeButton = undefined
+    document.querySelector('.k-girigirilove-subscribe-btn')?.remove()
     if (isSamePlayPage()) {
       modernSourceRequestId++
       return
@@ -749,8 +768,23 @@ export const iframePlayer = defineIframePlayer({
         $btn
           .attr('class', $share.attr('class') ?? '')
           .attr('type', 'button')
-          .addClass('k-girigirilove-subscribe-btn')
+          .addClass('k-girigirilove-subscribe-btn min-w-28')
         $share.replaceWith($btn)
+        return
+      }
+
+      if (/^\/play\/\d+\/?$/.test(window.location.pathname)) {
+        const follow = Array.from(
+          document.querySelectorAll('#main-content a, #main-content button')
+        ).find((el) => el.textContent?.trim() === '追番')
+        if (!follow) return
+
+        const $follow = $(follow)
+        $btn
+          .attr('class', $follow.attr('class') ?? '')
+          .attr('type', 'button')
+          .addClass('k-girigirilove-subscribe-btn')
+        $follow.after($btn)
         return
       }
 

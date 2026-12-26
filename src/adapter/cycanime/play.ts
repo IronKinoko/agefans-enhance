@@ -243,8 +243,9 @@ export const subscribe = defineSubscribe({
           title: firstSection.title,
           url: `/anime/${animeId}/play/1`,
         }
-        const current =
-          parseAnimeId() === id ? await getCurrentSubInfo() : defaultCurrent
+        const current = PLAY_PATH_RE.test(window.location.pathname)
+          ? await getCurrentSubInfo()
+          : defaultCurrent
 
         sub = {
           id,
@@ -311,29 +312,20 @@ export const subscribe = defineSubscribe({
         if (document.body.contains($wrap[0])) return
 
         $('.k-subscribe-btn-wrap').not($wrap).remove()
-        const $followWrap = $('button')
+        const $follow = $('button')
           .filter((_, el) => $(el).text().trim().includes('追番'))
           .first()
-          .parent()
 
-        if ($followWrap.length) {
-          $wrap.insertAfter($followWrap)
-        }
+        if (!$follow.length) return
+
+        const neighborClass = ($follow.attr('class') ?? '').replace(
+          'bg-primary text-primary-foreground hover:bg-primary/90',
+          'border border-input bg-background hover:bg-accent hover:text-accent-foreground'
+        )
+        $btn.attr('class', `k-subscribe-btn ${neighborClass}`)
+        $follow.parent().parent().append($wrap)
       }
 
-      $btn.addClass(
-        [
-          'k-subscribe-btn',
-          'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md',
-          'font-medium transition-colors',
-          'focus-visible:outline-none focus-visible:ring-2',
-          'focus-visible:ring-ring focus-visible:ring-offset-2',
-          'focus-visible:ring-offset-background',
-          'disabled:pointer-events-none disabled:opacity-50',
-          'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-          'py-2 h-9 px-3.5 text-xs',
-        ].join(' ')
-      )
       $wrap.append($btn)
 
       mount()
@@ -353,6 +345,17 @@ export function runInTop() {
     $('.k-subscribe-btn-wrap').remove()
 
     disposeList.forEach((dispose) => dispose())
+  }
+}
+
+/** 详情页执行：在「追番」按钮旁渲染订阅按钮 */
+export function runInDetail() {
+  subscribe.renderSubscribeBtn()
+
+  return () => {
+    stopObserveSubscribeBtnMount?.()
+    stopObserveSubscribeBtnMount = undefined
+    $('.k-subscribe-btn-wrap').remove()
   }
 }
 

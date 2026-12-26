@@ -1,5 +1,5 @@
 import { runtime } from '../../runtime'
-import { runInTop, runInHome, runInHistory } from './play'
+import { runInTop, runInHome, runInHistory, runInDetail } from './play'
 import './index.scss'
 import { wait } from '../../utils/wait'
 
@@ -12,6 +12,7 @@ runtime.register({
     },
     { test: /^\/(\?.*)?$/, run: runInHome },
     { test: /^\/history\/?$/, run: runInHistory },
+    { test: /^\/anime\/\d+\/?(?:\?.*)?$/, run: runInDetail },
     { test: /anime\/\d+\/play/, run: runInTop },
   ],
   spa: true,
