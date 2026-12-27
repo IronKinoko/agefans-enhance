@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config'
+import { bindings, defineConfig, triggers } from 'cf/config'
 
 export default defineConfig({
   worker: {
@@ -6,6 +6,7 @@ export default defineConfig({
     compatibilityDate: '2024-09-23',
     workersDev: true,
     entrypoint: 'src/index.ts',
+    triggers: [triggers.scheduled({ schedule: '0 4 * * *' })],
     observability: {
       logs: {
         enabled: true,

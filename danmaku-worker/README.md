@@ -7,6 +7,7 @@
 - IP 限流：30 次/分钟
 - 异常流量封禁（双窗口，参考 OpenAI 滚动额度思路）：单 IP 上游调用（缓存未命中）**5 小时滚动达 60 次**仅限流 429；**每日达 120 次**进封禁流程——首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。封禁记录在 `blocked` 表（`offense_count`、`expires_at`），每日计数在 `ip_usage` 表，5 小时窗口时间戳在 `ip_call` 表
 - 请求日志：API 调用（`/api/` 路径）的 IP、路径、时间写入 D1 `reqlog` 表，`/`、favicon 等噪音不记录；`blocked` 表存封禁 IP，命中直接 403
+- 定时清理：Cron 每日 04:00 UTC 运行 `scheduled()`，缓存过期即删，`quota`/`ip_usage`/`reqlog`/`ip_call` 保留一周，`blocked` 封禁记录长期保留
 - Observability：Workers Logs 已开启并持久化，可用 `cf observability tail --worker agefans-danmaku` 实时查看
 
 ## 部署步骤

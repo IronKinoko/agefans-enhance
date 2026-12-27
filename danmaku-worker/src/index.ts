@@ -340,4 +340,25 @@ export default {
 
     return fail('未知路径', 404)
   },
+
+  // 定时清理（每日 04:00 UTC）：缓存过期即删，其余记录保留一周
+  async scheduled(
+    controller: ScheduledController,
+    env: Env,
+    ctx: ExecutionContext
+  ): Promise<void> {
+    const now = Math.floor(Date.now() / 1000)
+    const weekAgo = now - 7 * 86400
+    const weekAgoDay = new Date(Date.now() + 8 * 3600 * 1000 - 7 * 86400 * 1000)
+      .toISOString()
+      .slice(0, 10)
+
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM cache WHERE expires_at <= ?1').bind(now),
+      env.DB.prepare('DELETE FROM quota WHERE day < ?1').bind(weekAgoDay),
+      env.DB.prepare('DELETE FROM ip_usage WHERE day < ?1').bind(weekAgoDay),
+      env.DB.prepare('DELETE FROM reqlog WHERE ts < ?1').bind(weekAgo),
+      env.DB.prepare('DELETE FROM ip_call WHERE ts < ?1').bind(weekAgo),
+    ])
+  },
 }
