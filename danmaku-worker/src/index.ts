@@ -277,11 +277,14 @@ export default {
       .first<{ expires_at: number | null }>()
     if (blocked) return fail(banMessage(blocked.expires_at), 403)
 
-    ctx.waitUntil(
-      env.DB.prepare('INSERT INTO reqlog(ip, path, ts) VALUES(?1, ?2, ?3)')
-        .bind(ip, url.pathname, Math.floor(Date.now() / 1000))
-        .run()
-    )
+    // 只记录 API 调用，忽略 /、favicon 等噪音请求
+    if (url.pathname.startsWith('/api/')) {
+      ctx.waitUntil(
+        env.DB.prepare('INSERT INTO reqlog(ip, path, ts) VALUES(?1, ?2, ?3)')
+          .bind(ip, url.pathname, Math.floor(Date.now() / 1000))
+          .run()
+      )
+    }
 
     if (request.method !== 'GET') return fail('仅支持 GET', 405)
 
