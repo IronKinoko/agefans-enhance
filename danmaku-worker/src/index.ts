@@ -19,6 +19,23 @@ const json = (data: unknown, status = 200) =>
 const fail = (message: string, status: number) =>
   json({ errorCode: status, success: false, errorMessage: message }, status)
 
+// 把剩余秒数格式化为"X 分钟 / X 小时 Y 分钟"
+function formatWait(seconds: number): string {
+  if (seconds <= 0) return '现在'
+  const min = Math.ceil(seconds / 60)
+  if (min < 60) return `${min} 分钟`
+  const hr = Math.floor(min / 60)
+  const rm = min % 60
+  return rm > 0 ? `${hr} 小时 ${rm} 分钟` : `${hr} 小时`
+}
+
+// 封禁提示：区分永久封禁与限时封禁（给出解除时间）
+function banMessage(expiresAt: number | null): string {
+  if (expiresAt === null) return '该 IP 已被永久封禁'
+  const wait = expiresAt - Math.floor(Date.now() / 1000)
+  return `该 IP 已被封禁，${formatWait(wait)} 后解除`
+}
+
 const gzip = async (text: string): Promise<ArrayBuffer> => {
   const cs = new CompressionStream('gzip')
   const writer = cs.writable.getWriter()
@@ -66,15 +83,122 @@ async function consumeQuota(env: Env, group: string): Promise<boolean> {
   return row !== null
 }
 
+// 单 IP 双窗口限额（参考 OpenAI 滚动额度思路）：
+// 5 小时滚动 60 次，超出仅限流；每日 120 次，超出进封禁流程
+const IP_FIVE_HOUR_LIMIT = 60
+const IP_FIVE_HOUR_SECONDS = 5 * 3600
+const IP_DAILY_LIMIT = 120
+
+// 只读检查双窗口限额：'ok' 放行，'throttle' 限流（附恢复时间），'ban' 封禁
+async function checkIpLimits(
+  env: Env,
+  ip: string
+): Promise<{ state: 'ok' | 'throttle' | 'ban'; retryAt?: number }> {
+  const now = Math.floor(Date.now() / 1000)
+  const today = new Date(Date.now() + 8 * 3600 * 1000)
+    .toISOString()
+    .slice(0, 10)
+
+  const daily = await env.DB.prepare(
+    'SELECT cnt FROM ip_usage WHERE ip = ?1 AND day = ?2'
+  )
+    .bind(ip, today)
+    .first<{ cnt: number }>()
+  if ((daily?.cnt ?? 0) >= IP_DAILY_LIMIT) return { state: 'ban' }
+
+  const win = await env.DB.prepare(
+    'SELECT COUNT(*) AS c, MIN(ts) AS min_ts FROM ip_call WHERE ip = ?1 AND ts >= ?2'
+  )
+    .bind(ip, now - IP_FIVE_HOUR_SECONDS)
+    .first<{ c: number; min_ts: number | null }>()
+  if ((win?.c ?? 0) >= IP_FIVE_HOUR_LIMIT) {
+    // 窗口内最早一次调用满 5 小时后释放名额，即恢复时间
+    return {
+      state: 'throttle',
+      retryAt: (win?.min_ts ?? now) + IP_FIVE_HOUR_SECONDS,
+    }
+  }
+
+  return { state: 'ok' }
+}
+
+// 记录一次上游调用：累加当日计数 + 写入时间戳（供 5 小时滚动窗口），并清理过期记录
+async function recordUpstreamCall(env: Env, ip: string): Promise<void> {
+  const now = Math.floor(Date.now() / 1000)
+  const today = new Date(Date.now() + 8 * 3600 * 1000)
+    .toISOString()
+    .slice(0, 10)
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO ip_usage(ip, day, cnt) VALUES(?1, ?2, 1)
+         ON CONFLICT(ip, day) DO UPDATE SET cnt = cnt + 1`
+    ).bind(ip, today),
+    env.DB.prepare('INSERT INTO ip_call(ip, ts) VALUES(?1, ?2)').bind(ip, now),
+    env.DB.prepare('DELETE FROM ip_call WHERE ip = ?1 AND ts < ?2').bind(
+      ip,
+      now - 86400
+    ),
+  ])
+}
+
+// 封禁 IP：首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。返回封禁到期时间（null=永久）
+async function banIp(env: Env, ip: string): Promise<number | null> {
+  const now = Math.floor(Date.now() / 1000)
+  const existing = await env.DB.prepare(
+    'SELECT offense_count, expires_at FROM blocked WHERE ip = ?1'
+  )
+    .bind(ip)
+    .first<{ offense_count: number; expires_at: number | null }>()
+
+  if (!existing) {
+    const expiresAt = now + 86400
+    await env.DB.prepare(
+      'INSERT INTO blocked(ip, reason, created_at, offense_count, expires_at) VALUES(?1, ?2, ?3, 1, ?4)'
+    )
+      .bind(ip, `异常流量(${IP_DAILY_LIMIT}次/天)`, now, expiresAt)
+      .run()
+    return expiresAt
+  } else if (existing.expires_at !== null && existing.expires_at > now) {
+    // 仍在封禁期内，不重复处理
+    return existing.expires_at
+  } else {
+    // 封禁过期后再次触发 → 永久封禁
+    await env.DB.prepare(
+      'UPDATE blocked SET offense_count = offense_count + 1, expires_at = NULL WHERE ip = ?1'
+    )
+      .bind(ip)
+      .run()
+    return null
+  }
+}
+
 async function callDandanplay(
   env: Env,
   group: string,
   path: string,
-  params: URLSearchParams
+  params: URLSearchParams,
+  ip: string
 ) {
+  const { state, retryAt } = await checkIpLimits(env, ip)
+  if (state === 'ban') {
+    const expiresAt = await banIp(env, ip)
+    return fail(banMessage(expiresAt), 403)
+  }
+  if (state === 'throttle') {
+    const wait = (retryAt ?? 0) - Math.floor(Date.now() / 1000)
+    return fail(
+      `5 小时额度已用完（${IP_FIVE_HOUR_LIMIT} 次），${formatWait(
+        wait
+      )} 后可恢复`,
+      429
+    )
+  }
+
   if (!(await consumeQuota(env, group))) {
     return fail('今日弹幕额度已用完，请稍后再试', 429)
   }
+
+  await recordUpstreamCall(env, ip)
 
   const upstream = new URL(env.UPSTREAM + path)
   params.forEach((value, key) => upstream.searchParams.set(key, value))
@@ -137,14 +261,31 @@ async function cached(
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx: ExecutionContext
+  ): Promise<Response> {
     const url = new URL(request.url)
+    const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
+
+    const now = Math.floor(Date.now() / 1000)
+    const blocked = await env.DB.prepare(
+      'SELECT expires_at FROM blocked WHERE ip = ?1 AND (expires_at IS NULL OR expires_at > ?2)'
+    )
+      .bind(ip, now)
+      .first<{ expires_at: number | null }>()
+    if (blocked) return fail(banMessage(blocked.expires_at), 403)
+
+    ctx.waitUntil(
+      env.DB.prepare('INSERT INTO reqlog(ip, path, ts) VALUES(?1, ?2, ?3)')
+        .bind(ip, url.pathname, Math.floor(Date.now() / 1000))
+        .run()
+    )
 
     if (request.method !== 'GET') return fail('仅支持 GET', 405)
 
-    const limiter = await env.AGEFANS_LIMITER.limit({
-      key: request.headers.get('cf-connecting-ip') ?? 'unknown',
-    })
+    const limiter = await env.AGEFANS_LIMITER.limit({ key: ip })
     if (!limiter.success) return fail('请求过于频繁，请稍后再试', 429)
 
     if (url.pathname === '/') {
@@ -160,7 +301,8 @@ export default {
           env,
           'comment',
           `/api/v2/comment/${episodeId}`,
-          url.searchParams
+          url.searchParams,
+          ip
         )
       )
     }
@@ -169,7 +311,13 @@ export default {
       const keyword = url.searchParams.get('keyword') ?? ''
       if (!keyword) return fail('缺少 keyword', 400)
       return cached(env, `s:${keyword}`, 24 * 3600, () =>
-        callDandanplay(env, 'search', '/api/v2/search/anime', url.searchParams)
+        callDandanplay(
+          env,
+          'search',
+          '/api/v2/search/anime',
+          url.searchParams,
+          ip
+        )
       )
     }
 
@@ -181,7 +329,8 @@ export default {
           env,
           'bangumi',
           `/api/v2/bangumi/${animeId}`,
-          url.searchParams
+          url.searchParams,
+          ip
         )
       )
     }

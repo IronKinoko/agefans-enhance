@@ -4,7 +4,10 @@
 
 - 生产域名：`https://agefans-ddp-danmaku.plana.love`（自定义域名），另有 `*.workers.dev` 备用
 - 日额度：按功能组分别计数（comment / search / bangumi 各 2400 次/天，东八区切天），与 dandanplay 后台统计口径对应
-- IP 限流：60 次/分钟
+- IP 限流：30 次/分钟
+- 异常流量封禁（双窗口，参考 OpenAI 滚动额度思路）：单 IP 上游调用（缓存未命中）**5 小时滚动达 60 次**仅限流 429；**每日达 120 次**进封禁流程——首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。封禁记录在 `blocked` 表（`offense_count`、`expires_at`），每日计数在 `ip_usage` 表，5 小时窗口时间戳在 `ip_call` 表
+- 请求日志：每个请求的 IP、路径、时间写入 D1 `reqlog` 表；`blocked` 表存封禁 IP，命中直接 403
+- Observability：Workers Logs 已开启并持久化，可用 `cf observability tail --worker agefans-danmaku` 实时查看
 
 ## 部署步骤
 
