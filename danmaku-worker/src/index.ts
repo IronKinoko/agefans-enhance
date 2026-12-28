@@ -12,7 +12,6 @@ const json = (data: unknown, status = 200) =>
     status,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'access-control-allow-origin': '*',
     },
   })
 
@@ -220,7 +219,6 @@ async function callDandanplay(
       status: res.status,
       headers: {
         'content-type': 'text/plain; charset=utf-8',
-        'access-control-allow-origin': '*',
       },
     })
   }
