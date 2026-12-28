@@ -2,7 +2,7 @@
 
 弹幕接口的共享缓存代理：AppId/AppSecret 只存在 Worker 的 secret 中，所有客户端请求先查 D1 缓存（gzip 压缩存为 BLOB），未命中才穿透 dandanplay。
 
-- 生产域名：`https://agefans-ddp-danmaku.plana.love`（自定义域名），另有 `*.workers.dev` 备用
+- 生产域名：`https://agefans-ddp-danmaku.plana.love`（自定义域名）；`*.workers.dev` 已在配置中关闭，只保留这一个入口
 - 日额度：按功能组分别计数（comment / search / bangumi 各 2400 次/天，东八区切天），与 dandanplay 后台统计口径对应
 - IP 限流：30 次/分钟
 - 异常流量封禁（双窗口，参考 OpenAI 滚动额度思路）：单 IP 上游调用（缓存未命中）**5 小时滚动达 60 次**仅限流 429；**每日达 120 次**进封禁流程——首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。封禁记录在 `blocked` 表（`offense_count`、`expires_at`），每日计数在 `ip_usage` 表，5 小时窗口时间戳在 `ip_call` 表

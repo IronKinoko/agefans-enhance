@@ -4,7 +4,7 @@ export default defineConfig({
   worker: {
     name: 'agefans-danmaku',
     compatibilityDate: '2024-09-23',
-    workersDev: true,
+    workersDev: false,
     entrypoint: 'src/index.ts',
     triggers: [triggers.scheduled({ schedule: '0 4 * * *' })],
     observability: {
