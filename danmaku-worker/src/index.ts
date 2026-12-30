@@ -5,6 +5,7 @@ export interface Env {
   DDP_APP_SECRET: string
   UPSTREAM: string
   DAILY_QUOTA: string
+  QUOTA_MULTIPLIER?: string
 }
 
 const json = (data: unknown, status = 200) =>
@@ -84,33 +85,43 @@ async function consumeQuota(env: Env, group: string): Promise<boolean> {
 
 // 单 IP 双窗口限额（参考 OpenAI 滚动额度思路）：
 // 5 小时滚动 60 次，超出仅限流；每日 120 次，超出进封禁流程
+// 实际限额 = 基础值 × 倍率；倍率是 secret（QUOTA_MULTIPLIER），高峰期可在网页上直接改，无需重新部署
 const IP_FIVE_HOUR_LIMIT = 60
 const IP_FIVE_HOUR_SECONDS = 5 * 3600
 const IP_DAILY_LIMIT = 120
 
+// 未设置或非法时按 1 处理
+function getLimitMultiplier(env: Env): number {
+  const n = Number(env.QUOTA_MULTIPLIER)
+  return Number.isFinite(n) && n > 0 ? n : 1
+}
+
 // 只读检查双窗口限额：'ok' 放行，'throttle' 限流（附恢复时间），'ban' 封禁
 async function checkIpLimits(
   env: Env,
-  ip: string
+  ip: string,
+  mult: number
 ): Promise<{ state: 'ok' | 'throttle' | 'ban'; retryAt?: number }> {
   const now = Math.floor(Date.now() / 1000)
   const today = new Date(Date.now() + 8 * 3600 * 1000)
     .toISOString()
     .slice(0, 10)
+  const dailyLimit = IP_DAILY_LIMIT * mult
+  const fiveHourLimit = IP_FIVE_HOUR_LIMIT * mult
 
   const daily = await env.DB.prepare(
     'SELECT cnt FROM ip_usage WHERE ip = ?1 AND day = ?2'
   )
     .bind(ip, today)
     .first<{ cnt: number }>()
-  if ((daily?.cnt ?? 0) >= IP_DAILY_LIMIT) return { state: 'ban' }
+  if ((daily?.cnt ?? 0) >= dailyLimit) return { state: 'ban' }
 
   const win = await env.DB.prepare(
     'SELECT COUNT(*) AS c, MIN(ts) AS min_ts FROM ip_call WHERE ip = ?1 AND ts >= ?2'
   )
     .bind(ip, now - IP_FIVE_HOUR_SECONDS)
     .first<{ c: number; min_ts: number | null }>()
-  if ((win?.c ?? 0) >= IP_FIVE_HOUR_LIMIT) {
+  if ((win?.c ?? 0) >= fiveHourLimit) {
     // 窗口内最早一次调用满 5 小时后释放名额，即恢复时间
     return {
       state: 'throttle',
@@ -141,7 +152,11 @@ async function recordUpstreamCall(env: Env, ip: string): Promise<void> {
 }
 
 // 封禁 IP：首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。返回封禁到期时间（null=永久）
-async function banIp(env: Env, ip: string): Promise<number | null> {
+async function banIp(
+  env: Env,
+  ip: string,
+  dailyLimit: number
+): Promise<number | null> {
   const now = Math.floor(Date.now() / 1000)
   const existing = await env.DB.prepare(
     'SELECT offense_count, expires_at FROM blocked WHERE ip = ?1'
@@ -154,7 +169,7 @@ async function banIp(env: Env, ip: string): Promise<number | null> {
     await env.DB.prepare(
       'INSERT INTO blocked(ip, reason, created_at, offense_count, expires_at) VALUES(?1, ?2, ?3, 1, ?4)'
     )
-      .bind(ip, `异常流量(${IP_DAILY_LIMIT}次/天)`, now, expiresAt)
+      .bind(ip, `异常流量(${dailyLimit}次/天)`, now, expiresAt)
       .run()
     return expiresAt
   } else if (existing.expires_at !== null && existing.expires_at > now) {
@@ -178,17 +193,18 @@ async function callDandanplay(
   params: URLSearchParams,
   ip: string
 ) {
-  const { state, retryAt } = await checkIpLimits(env, ip)
+  const mult = getLimitMultiplier(env)
+  const { state, retryAt } = await checkIpLimits(env, ip, mult)
   if (state === 'ban') {
-    const expiresAt = await banIp(env, ip)
+    const expiresAt = await banIp(env, ip, IP_DAILY_LIMIT * mult)
     return fail(banMessage(expiresAt), 403)
   }
   if (state === 'throttle') {
     const wait = (retryAt ?? 0) - Math.floor(Date.now() / 1000)
     return fail(
-      `5 小时额度已用完（${IP_FIVE_HOUR_LIMIT} 次），${formatWait(
-        wait
-      )} 后可恢复`,
+      `5 小时额度已用完（${Math.round(
+        IP_FIVE_HOUR_LIMIT * mult
+      )} 次），${formatWait(wait)} 后可恢复`,
       429
     )
   }

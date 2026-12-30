@@ -6,6 +6,7 @@
 - 日额度：按功能组分别计数（comment / search / bangumi 各 2400 次/天，东八区切天），与 dandanplay 后台统计口径对应
 - IP 限流：30 次/分钟
 - 异常流量封禁（双窗口，参考 OpenAI 滚动额度思路）：单 IP 上游调用（缓存未命中）**5 小时滚动达 60 次**仅限流 429；**每日达 120 次**进封禁流程——首次封 1 天（自动到期），封禁过期后再次触发则永久封禁。封禁记录在 `blocked` 表（`offense_count`、`expires_at`），每日计数在 `ip_usage` 表，5 小时窗口时间戳在 `ip_call` 表
+- 限额倍率：双窗口实际限额 = 基础值 × secret `QUOTA_MULTIPLIER`（可选，未设置或非法时按 1 处理）。高峰期可在网页上直接改值（Workers & Pages → `agefans-danmaku` → Settings → Variables and Secrets），即时生效、无需重新部署，不占 KV/D1 额度
 - 请求日志：API 调用（`/api/` 路径）的 IP、路径、时间写入 D1 `reqlog` 表，`/`、favicon 等噪音不记录；`blocked` 表存封禁 IP，命中直接 403
 - 定时清理：Cron 每日 04:00 UTC 运行 `scheduled()`，缓存过期即删，`quota`/`ip_usage`/`reqlog`/`ip_call` 保留一周，`blocked` 封禁记录长期保留
 - Observability：Workers Logs 已开启并持久化，可用 `cf observability tail --worker agefans-danmaku` 实时查看
@@ -36,7 +37,7 @@ pnpm run deploy
 
 注意：本目录是根 workspace 的成员（见根 `pnpm-workspace.yaml`），锁文件在仓库根目录。
 
-配置都在 `cloudflare.config.ts`：D1 数据库名、`DAILY_QUOTA`、IP 限流参数。客户端地址在 `src/player/plugins/danmaku/apis.ts` 的 `WORKER_BASE`，`meta.template` 里的 `@connect` 需同步。
+配置都在 `cloudflare.config.ts`：D1 数据库名、`DAILY_QUOTA`、IP 限流参数、secret `QUOTA_MULTIPLIER`（限额倍率）。其中 `bindings.text` 的值是写死在代码里的，改值要改代码后重新部署；只有 secret 可以在网页上改（`cf workers secrets update` 或 Settings 页）。客户端地址在 `src/player/plugins/danmaku/apis.ts` 的 `WORKER_BASE`，`meta.template` 里的 `@connect` 需同步。
 
 ## 缓存策略
 

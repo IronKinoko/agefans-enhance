@@ -19,6 +19,7 @@ export default defineConfig({
       DDP_APP_ID: bindings.secret(),
       DDP_APP_SECRET: bindings.secret(),
       DB: bindings.d1({ name: 'agefans-danmaku' }),
+      QUOTA_MULTIPLIER: bindings.secret(),
       AGEFANS_LIMITER: bindings.rateLimit({
         namespace: '1003',
         simple: {
