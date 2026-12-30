@@ -274,6 +274,104 @@ async function cached(
   return res
 }
 
+// 日志字段截断，避免超长 header/查询串撑爆存储
+const clip = (v: string | null): string | null => (v ? v.slice(0, 200) : null)
+
+// 请求日志在响应确定后异步落库：状态码、查询参数与来源头便于按 IP/状态排查
+const logRequest = (
+  env: Env,
+  request: Request,
+  url: URL,
+  ip: string,
+  status: number
+): Promise<void> =>
+  env.DB.prepare(
+    `INSERT INTO reqlog(ip, path, ts, status, query, ua, referer, origin)
+     VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`
+  )
+    .bind(
+      ip,
+      url.pathname,
+      Math.floor(Date.now() / 1000),
+      status,
+      clip(url.search.replace(/^\?/, '')),
+      clip(request.headers.get('user-agent')),
+      clip(request.headers.get('referer')),
+      clip(request.headers.get('origin'))
+    )
+    .run()
+    .then(() => undefined)
+
+// 路由与限额检查；日志由 fetch 在拿到响应后统一记录
+async function route(
+  request: Request,
+  env: Env,
+  url: URL,
+  ip: string
+): Promise<Response> {
+  const now = Math.floor(Date.now() / 1000)
+  const blocked = await env.DB.prepare(
+    'SELECT expires_at FROM blocked WHERE ip = ?1 AND (expires_at IS NULL OR expires_at > ?2)'
+  )
+    .bind(ip, now)
+    .first<{ expires_at: number | null }>()
+  if (blocked) return fail(banMessage(blocked.expires_at), 403)
+
+  if (request.method !== 'GET') return fail('仅支持 GET', 405)
+
+  const limiter = await env.AGEFANS_LIMITER.limit({ key: ip })
+  if (!limiter.success) return fail('请求过于频繁，请稍后再试', 429)
+
+  if (url.pathname === '/') {
+    return json({ ok: true, service: 'agefans-danmaku' })
+  }
+
+  const commentMatch = url.pathname.match(/^\/api\/v2\/comment\/(\d+)$/)
+  if (commentMatch) {
+    const episodeId = commentMatch[1]
+    const query = url.searchParams.toString()
+    return cached(env, `c:${episodeId}?${query}`, 24 * 3600, () =>
+      callDandanplay(
+        env,
+        'comment',
+        `/api/v2/comment/${episodeId}`,
+        url.searchParams,
+        ip
+      )
+    )
+  }
+
+  if (url.pathname === '/api/v2/search/anime') {
+    const keyword = url.searchParams.get('keyword') ?? ''
+    if (!keyword) return fail('缺少 keyword', 400)
+    return cached(env, `s:${keyword}`, 24 * 3600, () =>
+      callDandanplay(
+        env,
+        'search',
+        '/api/v2/search/anime',
+        url.searchParams,
+        ip
+      )
+    )
+  }
+
+  const bangumiMatch = url.pathname.match(/^\/api\/v2\/bangumi\/([\w-]+)$/)
+  if (bangumiMatch) {
+    const animeId = bangumiMatch[1]
+    return cached(env, `b:${animeId}`, 12 * 3600, () =>
+      callDandanplay(
+        env,
+        'bangumi',
+        `/api/v2/bangumi/${animeId}`,
+        url.searchParams,
+        ip
+      )
+    )
+  }
+
+  return fail('未知路径', 404)
+}
+
 export default {
   async fetch(
     request: Request,
@@ -283,76 +381,13 @@ export default {
     const url = new URL(request.url)
     const ip = request.headers.get('cf-connecting-ip') ?? 'unknown'
 
-    const now = Math.floor(Date.now() / 1000)
-    const blocked = await env.DB.prepare(
-      'SELECT expires_at FROM blocked WHERE ip = ?1 AND (expires_at IS NULL OR expires_at > ?2)'
-    )
-      .bind(ip, now)
-      .first<{ expires_at: number | null }>()
-    if (blocked) return fail(banMessage(blocked.expires_at), 403)
+    const response = await route(request, env, url, ip)
 
-    // 只记录 API 调用，忽略 /、favicon 等噪音请求
+    // 只记录 API 调用，忽略 /、favicon 等噪音请求；被拒请求（403/405/429/404）同样落库
     if (url.pathname.startsWith('/api/')) {
-      ctx.waitUntil(
-        env.DB.prepare('INSERT INTO reqlog(ip, path, ts) VALUES(?1, ?2, ?3)')
-          .bind(ip, url.pathname, Math.floor(Date.now() / 1000))
-          .run()
-      )
+      ctx.waitUntil(logRequest(env, request, url, ip, response.status))
     }
-
-    if (request.method !== 'GET') return fail('仅支持 GET', 405)
-
-    const limiter = await env.AGEFANS_LIMITER.limit({ key: ip })
-    if (!limiter.success) return fail('请求过于频繁，请稍后再试', 429)
-
-    if (url.pathname === '/') {
-      return json({ ok: true, service: 'agefans-danmaku' })
-    }
-
-    const commentMatch = url.pathname.match(/^\/api\/v2\/comment\/(\d+)$/)
-    if (commentMatch) {
-      const episodeId = commentMatch[1]
-      const query = url.searchParams.toString()
-      return cached(env, `c:${episodeId}?${query}`, 24 * 3600, () =>
-        callDandanplay(
-          env,
-          'comment',
-          `/api/v2/comment/${episodeId}`,
-          url.searchParams,
-          ip
-        )
-      )
-    }
-
-    if (url.pathname === '/api/v2/search/anime') {
-      const keyword = url.searchParams.get('keyword') ?? ''
-      if (!keyword) return fail('缺少 keyword', 400)
-      return cached(env, `s:${keyword}`, 24 * 3600, () =>
-        callDandanplay(
-          env,
-          'search',
-          '/api/v2/search/anime',
-          url.searchParams,
-          ip
-        )
-      )
-    }
-
-    const bangumiMatch = url.pathname.match(/^\/api\/v2\/bangumi\/([\w-]+)$/)
-    if (bangumiMatch) {
-      const animeId = bangumiMatch[1]
-      return cached(env, `b:${animeId}`, 12 * 3600, () =>
-        callDandanplay(
-          env,
-          'bangumi',
-          `/api/v2/bangumi/${animeId}`,
-          url.searchParams,
-          ip
-        )
-      )
-    }
-
-    return fail('未知路径', 404)
+    return response
   },
 
   // 定时清理（每日 04:00 UTC）：缓存过期即删，其余记录保留一周
