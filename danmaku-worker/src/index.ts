@@ -383,10 +383,8 @@ export default {
 
     const response = await route(request, env, url, ip)
 
-    // 只记录 API 调用，忽略 /、favicon 等噪音请求；被拒请求（403/405/429/404）同样落库
-    if (url.pathname.startsWith('/api/')) {
-      ctx.waitUntil(logRequest(env, request, url, ip, response.status))
-    }
+    // 所有请求都落库（含 /、favicon 等非 API 路径），便于排查扫描与流量尖峰；被拒请求同样记录
+    ctx.waitUntil(logRequest(env, request, url, ip, response.status))
     return response
   },
 
